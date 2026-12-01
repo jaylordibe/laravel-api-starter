@@ -1,4 +1,4 @@
-FROM jaylordibe/laravel-php:8.5@sha256:5b544541320f54b071b3f8db49be02bf4d7bc3de8468138fc17267ad5b59e35a
+FROM jaylordibe/laravel-php:8.5@sha256:27904b680d4a112a31453c48fbf5f0e9fa430b040ed980c461b4e61ec8a4e9ec
 
 WORKDIR /var/www/html
 
