@@ -1,5 +1,12 @@
 FROM jaylordibe/laravel-php:8.5@sha256:160d7f3be371d5de1f3ad4eda87f2f2101d3cf0ace34140351423e092cfb2073
 
+# The base image is rebuilt on its own schedule, so it can lag Ubuntu's security
+# fixes; the image scan fails on any HIGH or CRITICAL finding that has a fix.
+# Upgrading here gives the image the fixed packages as soon as Ubuntu publishes them.
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /var/www/html
 
 # Dependencies first, in their own layer, keyed on the lock file alone. A change to
