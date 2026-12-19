@@ -70,9 +70,14 @@ PostgreSQL and Redis all run in containers, so none of them is needed on the hos
 > [!WARNING]
 > `./start.sh fresh` deletes `.env`, `vendor` and the local database data, and
 > uses `sudo` to do it. `./start.sh reset` re-creates the local database,
-regenerates `APP_KEY` and adds new Passport clients. Plain
-> `./start.sh` keeps everything. The seeder creates test users with a published
-> password, so use it locally only, never in production.
+> regenerates `APP_KEY` and adds new Passport clients. Plain `./start.sh` keeps
+> everything. The seeder creates test users with a published password, so use
+> it locally only, never in production.
+
+To sign in locally, use the seeded system admin (`SYSAD_EMAIL` and
+`SYSAD_PASSWORD`) or app admin (`APPAD_EMAIL` and `APPAD_PASSWORD`) from
+`.env`; the other seeded users are in
+[`database/seeders/UserSeeder.php`](database/seeders/UserSeeder.php).
 
 | Service | Address |
 |---|---|
@@ -146,13 +151,13 @@ docker exec -it laravel-api bash -c "php artisan <command>"
 - A Model Context Protocol endpoint at `/api/mcp`. A client connects with only that URL, the user signs in and approves it on the API's own pages (OAuth 2.1 with PKCE through Passport), and the client then acts as that user. See [`docs/mcp.md`](docs/mcp.md).
 
 <details>
-<summary><b>API surface</b>: every route, grouped by who may call it</summary>
+<summary><b>API surface</b>: the REST routes, grouped by who may call it</summary>
 
 All routes are under `/api`. The generated OpenAPI document is the full specification.
 
 **Public**
 
-- `GET /health/ready`: readiness.
+- `GET /up` (outside `/api`): liveness. `GET /health/ready`: readiness.
 - `GET /app-versions/latest`: the client update check.
 - `POST /auth/sign-in`: returns `{ token, expiresIn }`.
 - `POST /users/sign-up`, `GET /email/verify/{id}`, `POST /email/verification-notification`: sign-up and email verification.
@@ -170,6 +175,8 @@ All routes are under `/api`. The generated OpenAPI document is the full specific
 
 - `POST|GET|PUT|DELETE /users`, `GET /users/{id}`: user management; `PUT /users/{id}/password` resets another user's password (admins only).
 - `POST|PUT|DELETE /app-versions`: release management.
+
+The MCP endpoint and its OAuth routes are covered in [`docs/mcp.md`](docs/mcp.md).
 
 </details>
 
