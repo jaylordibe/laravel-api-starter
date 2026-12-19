@@ -14,10 +14,5 @@ trim_trailing_whitespace = false
 [*.{yml,yaml}]
 indent_size = 2
 
-[*.php]
-ij_php_blank_lines_after_class_header = 1
-ij_php_blank_lines_before_class_end = 1
-ij_php_blank_lines_before_return_statement = 1
-ij_php_space_after_type_cast = true
-ij_php_align_multiline_parameters = false
-ij_php_phpdoc_blank_lines_around_parameters = true
+[{compose,docker-compose}.{yml,yaml}]
+indent_size = 4

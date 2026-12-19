@@ -15,33 +15,19 @@ return [
     |
     */
 
-    // The MCP OAuth discovery documents and the endpoints a browser-based MCP client (the MCP Inspector UI)
-    // calls cross-origin. The sign-in and consent pages are navigated to, never fetched, so they are not listed.
-    'paths' => ['api/*', 'sanctum/csrf-cookie', '.well-known/oauth-*', 'oauth/register', 'oauth/token'],
+    'paths' => ['api/*', 'sanctum/csrf-cookie'],
 
-    'allowed_methods' => ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    'allowed_methods' => ['*'],
 
-    'allowed_origins' => array_filter(
-        array_map('trim', explode(',', env('CORS_ALLOWED_ORIGINS', '')))
-    ),
+    'allowed_origins' => ['*'],
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => [
-        'Authorization',
-        'Content-Type',
-        'Accept',
-        'Origin',
-        'X-Requested-With',
-    ],
+    'allowed_headers' => ['*'],
 
-    'exposed_headers' => [
-//        'X-RateLimit-Limit',
-//        'X-RateLimit-Remaining',
-//        'Retry-After',
-    ],
+    'exposed_headers' => [],
 
-    'max_age' => 600,
+    'max_age' => 0,
 
     'supports_credentials' => false,
 

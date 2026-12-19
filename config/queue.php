@@ -24,7 +24,8 @@ return [
     | used by your application. An example configuration is provided for
     | each backend supported by Laravel. You're also free to add more.
     |
-    | Drivers: "sync", "database", "beanstalkd", "sqs", "redis", "null"
+    | Drivers: "sync", "database", "beanstalkd", "sqs", "redis",
+    |          "deferred", "background", "failover", "null"
     |
     */
 
@@ -72,6 +73,22 @@ return [
             'after_commit' => false,
         ],
 
+        'deferred' => [
+            'driver' => 'deferred',
+        ],
+
+        'background' => [
+            'driver' => 'background',
+        ],
+
+        'failover' => [
+            'driver' => 'failover',
+            'connections' => [
+                'database',
+                'deferred',
+            ],
+        ],
+
     ],
 
     /*
@@ -85,18 +102,8 @@ return [
     |
     */
 
-    /*
-     * The fallback is `pgsql`, matching config/database.php.
-     *
-     * Laravel ships `sqlite` here. With DB_CONNECTION unset that made the
-     * application resolve its default connection to pgsql while batch and
-     * failed-job bookkeeping resolved to a SQLite FILE — so the first failed job
-     * on a misconfigured deployment would either write into a throwaway file
-     * inside the container or blow up in the failure handler, which is the worst
-     * possible moment to discover a second, unrelated misconfiguration.
-     */
     'batching' => [
-        'database' => env('DB_CONNECTION', 'pgsql'),
+        'database' => env('DB_CONNECTION', 'sqlite'),
         'table' => 'job_batches',
     ],
 
@@ -113,12 +120,9 @@ return [
     |
     */
 
-    /*
-     * See the note on `batching` above for why the fallback is `pgsql`.
-     */
     'failed' => [
         'driver' => env('QUEUE_FAILED_DRIVER', 'database-uuids'),
-        'database' => env('DB_CONNECTION', 'pgsql'),
+        'database' => env('DB_CONNECTION', 'sqlite'),
         'table' => 'failed_jobs',
     ],
 
