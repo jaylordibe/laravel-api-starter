@@ -1,8 +1,8 @@
-FROM jaylordibe/laravel-php:8.5@sha256:160d7f3be371d5de1f3ad4eda87f2f2101d3cf0ace34140351423e092cfb2073
+FROM jaylordibe/laravel-php:8.5@sha256:51caf2b2f55d05b37d0ffa508bb520cbe0d24d83e9fef9963177b4d5d8f71678
 
-# The base image is rebuilt on its own schedule, so it can lag Ubuntu's security
+# The base image is rebuilt on its own schedule, so it can lag Debian's security
 # fixes; the image scan fails on any HIGH or CRITICAL finding that has a fix.
-# Upgrading here gives the image the fixed packages as soon as Ubuntu publishes them.
+# Upgrading here gives the image the fixed packages as soon as Debian publishes them.
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
@@ -19,12 +19,11 @@ RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --pr
 # Copy application code
 COPY . .
 
-# Production opcache settings, for the FPM SAPI only. See the file for why.
-# PHP_VERSION comes from the base image's ENV, so this path follows its version.
-# Named `zz-` because PHP loads conf.d in byte order and the base image installs an
-# unprefixed `custom-php.ini`: a `99-` file sorts BEFORE it and would lose to any
-# opcache setting the base adds there later.
-COPY docker/php/opcache-production.ini /etc/php/${PHP_VERSION}/fpm/conf.d/zz-opcache-production.ini
+# Production opcache settings. See the file for why. PHP_INI_DIR comes from the
+# base image's ENV (the official PHP image's /usr/local/etc/php). Named `zz-` because
+# PHP loads conf.d in byte order: it must sort after every file the base installs
+# there, so no opcache setting the base adds later can override it.
+COPY docker/php/opcache-production.ini ${PHP_INI_DIR}/conf.d/zz-opcache-production.ini
 
 # Finish the install (production only)
 #

@@ -22,7 +22,7 @@
 # and 6379, which is what DB_PORT and REDIS_PORT in .env describe.
 services:
   app-api:
-    image: jaylordibe/laravel-php:8.5@sha256:160d7f3be371d5de1f3ad4eda87f2f2101d3cf0ace34140351423e092cfb2073
+    image: jaylordibe/laravel-php:8.5@sha256:51caf2b2f55d05b37d0ffa508bb520cbe0d24d83e9fef9963177b4d5d8f71678
     container_name: ${SERVICE_NAME}-api
     restart: unless-stopped
     tty: true

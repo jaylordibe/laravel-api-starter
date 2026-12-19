@@ -224,9 +224,9 @@ jobs:
               exit 1
             fi
             # Production opcache: the code in an image never changes, so php-fpm
-            # must not stat every script per request. FPM only — the base image
-            # keeps it on for bind-mounted development containers.
-            if ! php-fpm${PHP_VERSION} -i 2>/dev/null | grep -q "^opcache.validate_timestamps => Off"; then
+            # must not stat every script per request. The base image keeps it on
+            # for bind-mounted development containers.
+            if ! php-fpm -i 2>/dev/null | grep -q "^opcache.validate_timestamps => Off"; then
               echo "php-fpm still revalidates opcache timestamps; docker/php/opcache-production.ini was not applied" >&2
               exit 1
             fi
@@ -562,7 +562,7 @@ jobs:
           docker image rm -f laravel-api:privilege-probe >/dev/null 2>&1 || true
           echo "config.php was written by uid ${owner_uid}"
 
-          # 33 is www-data in the Debian/Ubuntu base image; root would be 0.
+          # 33 is www-data in the Debian base image; root would be 0.
           if [ "$owner_uid" != '33' ]; then
             echo "::error::the artisan runtime wrote as uid ${owner_uid}, not 33 (www-data) — the privilege drop did not happen"
             exit 1
