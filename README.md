@@ -93,7 +93,7 @@ Running the production image instead of the local stack is covered in
 | `./start.sh` / `./stop.sh` | Start or stop the local stack, keeping its data |
 | `./test.sh` | The full test suite, in parallel |
 | `./test.sh <Filter> <path/to/Test.php>` | One test |
-| `./test-pipeline.sh` | CI's format check and test suite. **Replaces `.env` with `.env.example`**, so run it in CI or a throwaway checkout |
+| `./test-pipeline.sh` | CI's format check and test suite; keeps an existing `.env` and Passport keys |
 | `php artisan app:format` / `--check` | Format the code / check it without writing |
 | `php artisan app:generate-resource` | Scaffold a new CRUD resource in the standard pattern |
 | `php artisan app:check-config` | Validate the effective runtime configuration |
