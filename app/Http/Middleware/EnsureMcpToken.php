@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use App\Utils\McpConfigUtil;
 use App\Utils\McpTokenUtil;
-use App\Utils\ResponseUtil;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -30,14 +31,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureMcpToken
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -46,21 +41,20 @@ class EnsureMcpToken
         if ($origin !== null) {
             $allowedOrigins = McpConfigUtil::parseOrigins((string) config('custom.mcp.allowed_origins')) ?? [];
 
-            if (!in_array($origin, $allowedOrigins, true)) {
-                return ResponseUtil::forbidden();
+            if (! in_array($origin, $allowedOrigins, true)) {
+                return response()->json(['message' => 'This action is unauthorized.'], Response::HTTP_FORBIDDEN);
             }
         }
 
         $user = Auth::guard('api')->user();
         $token = $user?->token();
 
-        if (!McpTokenUtil::isUsableOnMcp($token)) {
-            return ResponseUtil::unauthorized();
+        if (! McpTokenUtil::isUsableOnMcp($token)) {
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
         }
 
         Auth::shouldUse('api');
 
         return $next($request);
     }
-
 }

@@ -14,9 +14,15 @@ trim_trailing_whitespace = false
 [*.{yml,yaml}]
 indent_size = 2
 
+# Laravel's skeleton sets compose files to 4 (Sail's layout). This repository's
+# docker-compose.yml is 2-space like every other YAML file here, so that rule is
+# deliberately not carried over.
+
+# PHP layout is Pint's (pint.json); these only keep a JetBrains IDE's own
+# formatter from fighting it.
 [*.php]
-ij_php_blank_lines_after_class_header = 1
-ij_php_blank_lines_before_class_end = 1
+ij_php_blank_lines_after_class_header = 0
+ij_php_blank_lines_before_class_end = 0
 ij_php_blank_lines_before_return_statement = 1
 ij_php_space_after_type_cast = true
 ij_php_align_multiline_parameters = false

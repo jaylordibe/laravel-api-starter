@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 use App\Traits\EnumTrait;
@@ -8,7 +10,6 @@ use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 
 enum SpreadsheetReaderType: string
 {
-
     use EnumTrait;
 
     case XLS = 'xls';
@@ -16,17 +17,12 @@ enum SpreadsheetReaderType: string
 
     /**
      * Get the reader based on the type.
-     *
-     * @param SpreadsheetReaderType $type
-     *
-     * @return Xls|Xlsx
      */
     public static function getReader(self $type): Xls|Xlsx
     {
         return match ($type) {
-            self::XLS => new Xls(),
-            self::XLSX => new Xlsx()
+            self::XLS => new Xls,
+            self::XLSX => new Xlsx
         };
     }
-
 }

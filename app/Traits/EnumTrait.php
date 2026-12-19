@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Traits;
 
 trait EnumTrait
 {
-
     /**
      * Get an array of all case names.
      */
@@ -28,5 +29,4 @@ trait EnumTrait
     {
         return array_combine(self::values(), self::names());
     }
-
 }

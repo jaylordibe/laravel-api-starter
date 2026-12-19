@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Enums\UserPermission;
@@ -10,7 +12,6 @@ use Spatie\Permission\Models\Role;
 
 class ResetRolePermissionsCommand extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -30,7 +31,7 @@ class ResetRolePermissionsCommand extends Command
      */
     public function handle(): void
     {
-        $this->info(PHP_EOL . "Resetting role permissions..." . PHP_EOL);
+        $this->info(PHP_EOL.'Resetting role permissions...'.PHP_EOL);
 
         // Create permissions
         foreach (UserPermission::cases() as $permission) {
@@ -38,7 +39,7 @@ class ResetRolePermissionsCommand extends Command
         }
 
         // Delete old permissions that are not in the list
-        $permissionNames = collect(UserPermission::cases())->map(fn(UserPermission $userPermission) => $userPermission->value)->toArray();
+        $permissionNames = collect(UserPermission::cases())->map(fn (UserPermission $userPermission) => $userPermission->value)->toArray();
         Permission::whereNotIn('name', $permissionNames)->where('guard_name', UserPermission::getApiGuardName())->delete();
 
         // Create roles and make each hold exactly its mapped permissions. Syncing rather than adding
@@ -48,10 +49,9 @@ class ResetRolePermissionsCommand extends Command
         }
 
         // Delete old roles that are not in the list
-        $roleNames = collect(UserRole::cases())->map(fn(UserRole $userRole) => $userRole->value)->toArray();
+        $roleNames = collect(UserRole::cases())->map(fn (UserRole $userRole) => $userRole->value)->toArray();
         Role::whereNotIn('name', $roleNames)->where('guard_name', UserPermission::getApiGuardName())->delete();
 
-        $this->info(PHP_EOL . "Done resetting role permissions" . PHP_EOL);
+        $this->info(PHP_EOL.'Done resetting role permissions'.PHP_EOL);
     }
-
 }

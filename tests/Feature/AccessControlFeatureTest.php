@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
-use App\Http\Middleware\EnsureMcpToken;
-use App\Http\Middleware\RejectMcpToken;
 use App\Enums\UserPermission;
 use App\Enums\UserRole;
+use App\Http\Middleware\EnsureMcpToken;
+use App\Http\Middleware\RejectMcpToken;
 use App\Models\User;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Hash;
@@ -21,7 +23,6 @@ use Tests\TestCase;
  */
 class AccessControlFeatureTest extends TestCase
 {
-
     /**
      * Every route behind `auth:api`, read from the router so a new route is covered automatically.
      *
@@ -33,14 +34,14 @@ class AccessControlFeatureTest extends TestCase
             ->filter(fn (Route $route): bool => in_array('auth:api', $route->gatherMiddleware(), true))
             ->flatMap(fn (Route $route): array => collect($route->methods())
                 ->reject(fn (string $method): bool => $method === 'HEAD')
-                ->map(fn (string $method): array => [$method, '/' . preg_replace('/\{[^}]+}/', '1', $route->uri())])
+                ->map(fn (string $method): array => [$method, '/'.preg_replace('/\{[^}]+}/', '1', $route->uri())])
                 ->all())
             ->values()
             ->all();
     }
 
     #[Test]
-    public function everyAuthenticatedRouteRejectsARequestWithoutAToken(): void
+    public function every_authenticated_route_rejects_a_request_without_a_token(): void
     {
         $routes = $this->authenticatedRoutes();
         self::assertGreaterThan(20, count($routes), 'The route sweep found too few routes to be meaningful.');
@@ -54,7 +55,7 @@ class AccessControlFeatureTest extends TestCase
     }
 
     #[Test]
-    public function everyApiRouteRequiresATokenUnlessItIsDeclaredPublic(): void
+    public function every_api_route_requires_a_token_unless_it_is_declared_public(): void
     {
         // The deliberate public surface. Adding a route outside the auth group fails here until it is
         // listed, so exposing an endpoint is always a decision, never an accident of placement.
@@ -88,7 +89,7 @@ class AccessControlFeatureTest extends TestCase
     }
 
     #[Test]
-    public function everyRestRouteBehindAuthApiRefusesAnMcpToken(): void
+    public function every_rest_route_behind_auth_api_refuses_an_mcp_token(): void
     {
         // Passport's guard accepts a token from any client, so a REST route that lost RejectMcpToken would
         // accept the token an MCP client was given for tool calls. This catches the omission.
@@ -104,7 +105,7 @@ class AccessControlFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theOAuthSurfaceAtTheRootIsExactlyTheMcpSignIn(): void
+    public function the_o_auth_surface_at_the_root_is_exactly_the_mcp_sign_in(): void
     {
         // The MCP OAuth sign-in is the only surface outside /api besides the health check and the root
         // redirect. Anything else appearing at the root fails here until it is listed.
@@ -134,13 +135,13 @@ class AccessControlFeatureTest extends TestCase
     }
 
     #[Test]
-    public function anInvalidTokenIsRejected(): void
+    public function an_invalid_token_is_rejected(): void
     {
         $this->withToken('not-a-real-token')->getJson('/api/users/auth')->assertUnauthorized();
     }
 
     #[Test]
-    public function aPlainUserCannotReachAnyAdminUserAction(): void
+    public function a_plain_user_cannot_reach_any_admin_user_action(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -154,13 +155,13 @@ class AccessControlFeatureTest extends TestCase
             'email' => 'mallory@example.com',
             'password' => 'password',
             'passwordConfirmation' => 'password',
-            'role' => UserRole::SYSTEM_ADMIN->value
+            'role' => UserRole::SYSTEM_ADMIN->value,
         ];
         $validUpdate = [
             'firstName' => 'Changed',
             'lastName' => 'Changed',
             'phoneNumber' => '5550100',
-            'birthdate' => now()->subYears(30)->toISOString()
+            'birthdate' => now()->subYears(30)->toISOString(),
         ];
         $requests = [
             ['POST', '/api/users', $validCreate],
@@ -172,7 +173,7 @@ class AccessControlFeatureTest extends TestCase
         $before = $otherUser->refresh()->getRawOriginal();
 
         foreach ($requests as [$method, $uri, $payload]) {
-            $this->json($method, $uri, $payload)->assertForbidden()->assertExactJson(['message' => 'Request is forbidden']);
+            $this->json($method, $uri, $payload)->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
         }
 
         self::assertSame($before, $otherUser->refresh()->getRawOriginal());
@@ -180,7 +181,7 @@ class AccessControlFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aPlainUserCannotChangeAnotherUsersPassword(): void
+    public function a_plain_user_cannot_change_another_users_password(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -191,15 +192,15 @@ class AccessControlFeatureTest extends TestCase
         $this->putJson("/api/users/{$otherUser->id}/password", [
             'currentPassword' => 'password',
             'password' => 'taken-over',
-            'passwordConfirmation' => 'taken-over'
-        ])->assertBadRequest()->assertExactJson(['success' => false, 'message' => 'Unauthorized to update password.']);
+            'passwordConfirmation' => 'taken-over',
+        ])->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
 
         self::assertTrue(Hash::check('password', $otherUser->refresh()->password));
         self::assertFalse(Hash::check('taken-over', $otherUser->password));
     }
 
     #[Test]
-    public function aPermissionMissingFromTheDatabaseDeniesInsteadOfErroring(): void
+    public function a_permission_missing_from_the_database_denies_instead_of_erroring(): void
     {
         // A deploy that ships a new permission before its seeder has run must fail closed: a Gate that
         // throws turns every guarded endpoint into a 500 instead of a 403.
@@ -209,11 +210,11 @@ class AccessControlFeatureTest extends TestCase
         Permission::findByName(UserPermission::READ_USER->value, UserPermission::getApiGuardName())->delete();
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        $this->getJson('/api/users')->assertForbidden()->assertExactJson(['message' => 'Request is forbidden']);
+        $this->getJson('/api/users')->assertForbidden()->assertJsonPath('message', 'This action is unauthorized.');
     }
 
     #[Test]
-    public function bothAdminRolesCanReachTheAdminUserActions(): void
+    public function both_admin_roles_can_reach_the_admin_user_actions(): void
     {
         foreach ([UserRole::SYSTEM_ADMIN, UserRole::APP_ADMIN] as $role) {
             /** @var User $admin */
@@ -224,4 +225,13 @@ class AccessControlFeatureTest extends TestCase
         }
     }
 
+    #[Test]
+    public function an_unknown_api_route_keeps_the_frameworks_not_found_message(): void
+    {
+        // "Record not found." is only for a missing record; a route that does not exist says so, as JSON.
+        $response = $this->get('/api/no-such-route');
+
+        $response->assertNotFound()->assertHeader('Content-Type', 'application/json');
+        self::assertNotSame('Record not found.', $response->json('message'));
+    }
 }

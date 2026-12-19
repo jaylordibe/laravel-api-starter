@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Data;
 
 use App\Enums\AppPlatform;
@@ -7,7 +9,6 @@ use Illuminate\Support\Carbon;
 
 class AppVersionFilterData extends BaseData
 {
-
     public function __construct(
         public ?string $version = null,
         public ?AppPlatform $platform = null,
@@ -15,8 +16,7 @@ class AppVersionFilterData extends BaseData
         public ?Carbon $releaseDateEnd = null,
         public ?bool $forceUpdate = null,
         ...$args
-    )
-    {
+    ) {
         parent::__construct(...$args);
     }
 

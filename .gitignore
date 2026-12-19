@@ -1,7 +1,5 @@
-/.phpunit.cache
-/public/storage
-/storage/*.key
-/vendor
+*.log
+.DS_Store
 .env
 .env.backup
 .env.production
@@ -12,13 +10,24 @@
 *.bak
 .phpactor.json
 .phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+# Unanchored on purpose: a Composer auth file holds registry credentials
+# wherever it is created, not only at the repository root.
+auth.json
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
 Homestead.json
 Homestead.yaml
-auth.json
-/.fleet
-/.idea
-/.vscode
-.DS_Store
+Thumbs.db
 supervisord.pid
 /docker/database/data
 /docker/database/test-data

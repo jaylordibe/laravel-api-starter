@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
@@ -12,6 +14,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Model properties
+ *
  * @property int $id
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -29,8 +32,7 @@ use Illuminate\Support\Facades\Auth;
  */
 class BaseModel extends Model
 {
-
-    use SoftDeletes, HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected static function boot(): void
     {
@@ -38,18 +40,18 @@ class BaseModel extends Model
 
         static::creating(function (self $model) {
             if (Auth::check()) {
-                if (!$model->isDirty('created_by')) {
+                if (! $model->isDirty('created_by')) {
                     $model->created_by = Auth::id();
                 }
 
-                if (!$model->isDirty('updated_by')) {
+                if (! $model->isDirty('updated_by')) {
                     $model->updated_by = Auth::id();
                 }
             }
         });
 
         static::updating(function (self $model) {
-            if (Auth::check() && !$model->isDirty('updated_by')) {
+            if (Auth::check() && ! $model->isDirty('updated_by')) {
                 $model->updated_by = Auth::id();
             }
         });
@@ -66,8 +68,6 @@ class BaseModel extends Model
 
     /**
      * Get the user who created this model.
-     *
-     * @return BelongsTo
      */
     public function createdByUser(): BelongsTo
     {
@@ -76,8 +76,6 @@ class BaseModel extends Model
 
     /**
      * Get the user who updated this model.
-     *
-     * @return BelongsTo
      */
     public function updatedByUser(): BelongsTo
     {
@@ -86,12 +84,9 @@ class BaseModel extends Model
 
     /**
      * Get the user who deleted this model.
-     *
-     * @return BelongsTo
      */
     public function deletedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deleted_by');
     }
-
 }

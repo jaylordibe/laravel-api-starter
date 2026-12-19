@@ -1,35 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Data\ActivityData;
 use App\Data\ActivityFilterData;
 use App\Enums\UserPermission;
-use App\Exceptions\BadRequestException;
 use App\Repositories\ActivityLogRepository;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
 use Spatie\Activitylog\Models\Activity;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
 
 class ActivityLogService
 {
-
     public function __construct(
         private readonly ActivityLogRepository $activityRepository
-    )
-    {
-    }
+    ) {}
 
     /**
      * Create activity.
      *
-     * @param ActivityData $activityData
      *
-     * @return Activity|null
-     * @throws BadRequestException
+     * @throws ServiceUnavailableHttpException
      */
-    public function create(ActivityData $activityData): ?Activity
+    public function create(ActivityData $activityData): Activity
     {
         $activity = activity()
             ->causedBy($activityData->userId)
@@ -37,8 +34,9 @@ class ActivityLogService
             ->withProperties($activityData->properties)
             ->log($activityData->description);
 
-        if (empty($activity)) {
-            throw new BadRequestException('Failed to create activity.');
+        // Null only when logging is switched off (ACTIVITYLOG_ENABLED=false): the endpoint is then unavailable.
+        if (! $activity instanceof Activity) {
+            throw new ServiceUnavailableHttpException(message: 'Activity logging is disabled.');
         }
 
         return $activity;
@@ -47,9 +45,9 @@ class ActivityLogService
     /**
      * Get paginated activities.
      *
-     * @param ActivityFilterData $activityFilterData
      *
      * @return LengthAwarePaginator<Activity>
+     *
      * @throws AuthorizationException when another user's activity is requested without READ_ACTIVITY_LOG
      */
     public function getPaginated(ActivityFilterData $activityFilterData): LengthAwarePaginator
@@ -61,5 +59,4 @@ class ActivityLogService
 
         return $this->activityRepository->getPaginated($activityFilterData);
     }
-
 }

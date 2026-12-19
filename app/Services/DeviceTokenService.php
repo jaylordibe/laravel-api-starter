@@ -1,46 +1,32 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Data\DeviceTokenData;
 use App\Data\DeviceTokenFilterData;
-use App\Exceptions\BadRequestException;
 use App\Models\DeviceToken;
 use App\Repositories\DeviceTokenRepository;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class DeviceTokenService
 {
-
     public function __construct(
         private readonly DeviceTokenRepository $deviceTokenRepository
-    )
-    {
-    }
+    ) {}
 
     /**
-     * Create device token.
-     *
-     * @param DeviceTokenData $deviceTokenData
-     *
-     * @return DeviceToken|null
-     * @throws BadRequestException
+     * Create a device token.
      */
-    public function create(DeviceTokenData $deviceTokenData): ?DeviceToken
+    public function create(DeviceTokenData $deviceTokenData): DeviceToken
     {
-        $deviceToken = $this->deviceTokenRepository->save($deviceTokenData);
-
-        if (empty($deviceToken)) {
-            throw new BadRequestException('Failed to create device token.');
-        }
-
-        return $deviceToken;
+        return $this->deviceTokenRepository->save($deviceTokenData);
     }
 
     /**
      * Get paginated device tokens.
-     *
-     * @param DeviceTokenFilterData $deviceTokenFilterData
      *
      * @return LengthAwarePaginator<DeviceToken>
      */
@@ -50,69 +36,36 @@ class DeviceTokenService
     }
 
     /**
-     * Get device token by id.
+     * Get one of the user's device tokens by id.
      *
-     * @param int $id
-     * @param int $userId
-     * @param array $relations
+     * @param  array<int, string>  $relations
      *
-     * @return DeviceToken|null
-     * @throws BadRequestException
+     * @throws ModelNotFoundException<DeviceToken>
      */
-    public function getById(int $id, int $userId, array $relations = []): ?DeviceToken
+    public function getById(int $id, int $userId, array $relations = []): DeviceToken
     {
-        $deviceToken = $this->deviceTokenRepository->findById($id, $userId, $relations);
-
-        if (empty($deviceToken)) {
-            throw new BadRequestException('Device token not found.');
-        }
-
-        return $deviceToken;
+        return $this->deviceTokenRepository->findOrFail($id, $userId, $relations);
     }
 
     /**
-     * Update device token.
+     * Update one of the user's device tokens.
      *
-     * @param DeviceTokenData $deviceTokenData
-     *
-     * @return DeviceToken|null
-     * @throws BadRequestException
+     * @throws ModelNotFoundException<DeviceToken>
      */
-    public function update(DeviceTokenData $deviceTokenData): ?DeviceToken
+    public function update(int $id, DeviceTokenData $deviceTokenData): DeviceToken
     {
-        $deviceToken = $this->deviceTokenRepository->findById($deviceTokenData->id, $deviceTokenData->userId);
+        $deviceToken = $this->deviceTokenRepository->findOrFail($id, $deviceTokenData->userId);
 
-        if (empty($deviceToken)) {
-            throw new BadRequestException('Failed to update device token.');
-        }
-
-        $deviceToken = $this->deviceTokenRepository->save($deviceTokenData, $deviceToken);
-
-        if (empty($deviceToken)) {
-            throw new BadRequestException('Failed to update device token.');
-        }
-
-        return $deviceToken;
+        return $this->deviceTokenRepository->save($deviceTokenData, $deviceToken);
     }
 
     /**
-     * Delete device token.
+     * Delete one of the user's device tokens.
      *
-     * @param int $id
-     * @param int $userId
-     *
-     * @return bool
-     * @throws BadRequestException
+     * @throws ModelNotFoundException<DeviceToken>
      */
-    public function delete(int $id, int $userId): bool
+    public function delete(int $id, int $userId): void
     {
-        $isDeleted = $this->deviceTokenRepository->delete($id, $userId);
-
-        if (!$isDeleted) {
-            throw new BadRequestException('Failed to delete device token.');
-        }
-
-        return true;
+        $this->deviceTokenRepository->delete($this->deviceTokenRepository->findOrFail($id, $userId));
     }
-
 }

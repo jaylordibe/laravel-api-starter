@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Http\Requests\GenericRequest;
@@ -13,7 +15,6 @@ use Tests\TestCase;
  */
 class BaseRequestPerPageTest extends TestCase
 {
-
     /**
      * @return array<string, array{mixed, int}>
      */
@@ -34,11 +35,10 @@ class BaseRequestPerPageTest extends TestCase
 
     #[Test]
     #[DataProvider('pageSizes')]
-    public function itKeepsThePageSizeWithinBounds(mixed $perPage, int $expected): void
+    public function it_keeps_the_page_size_within_bounds(mixed $perPage, int $expected): void
     {
         $request = GenericRequest::create('/', 'GET', $perPage === null ? [] : ['perPage' => $perPage]);
 
         self::assertSame($expected, $request->getPerPage());
     }
-
 }

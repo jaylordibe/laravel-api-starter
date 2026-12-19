@@ -42,7 +42,7 @@ services:
   app-db:
     # PostgreSQL. Pinned to a minor version so every developer and every CI run
     # gets the same engine; an unpinned tag is how "works on my machine" starts.
-    image: postgres:18.3
+    image: postgres:19.0
     container_name: ${SERVICE_NAME}-db
     restart: unless-stopped
     tty: true
@@ -61,6 +61,10 @@ services:
       # `pg_upgrade --link` can work across versions without crossing a mount
       # boundary. An image 18 or newer REFUSES TO START against the old
       # .../data mount point, so this is not a stylistic choice.
+      #
+      # A major upgrade starts a NEW, empty cluster beside the old one (19/docker
+      # next to 18/docker); the old data is still on disk but not read. Locally,
+      # re-seed, or dump from the old image and restore into the new one.
       - ./docker/database/data:/var/lib/postgresql
     # pg_isready is the engine's own readiness check, and it reports ready only
     # once the server accepts connections — which is later than the container
@@ -93,7 +97,7 @@ services:
     networks:
       - app-network
   app-db-test:
-    image: postgres:18.3
+    image: postgres:19.0
     container_name: ${SERVICE_NAME}-db-test
     restart: unless-stopped
     tty: true
@@ -130,7 +134,7 @@ services:
     networks:
       - app-network
   app-redis:
-    image: redis:8.6.2
+    image: redis:8.12.2
     container_name: ${SERVICE_NAME}-redis
     restart: unless-stopped
     ports:

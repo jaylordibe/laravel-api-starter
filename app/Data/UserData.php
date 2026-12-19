@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Data;
 
 use App\Enums\Gender;
@@ -7,7 +9,6 @@ use Illuminate\Support\Carbon;
 
 class UserData extends BaseData
 {
-
     public function __construct(
         public string $firstName,
         public ?string $middleName,
@@ -24,8 +25,7 @@ class UserData extends BaseData
         public ?array $roles = null,
         public ?array $permissions = null,
         ...$args
-    )
-    {
+    ) {
         parent::__construct(...$args);
     }
 

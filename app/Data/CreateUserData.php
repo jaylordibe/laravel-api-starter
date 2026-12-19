@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Data;
 
 use App\Enums\UserRole;
@@ -7,7 +9,6 @@ use Spatie\LaravelData\Data;
 
 class CreateUserData extends Data
 {
-
     public function __construct(
         public string $firstName,
         public string $lastName,
@@ -15,8 +16,6 @@ class CreateUserData extends Data
         public string $phoneNumber,
         public string $password,
         public UserRole $role
-    )
-    {
-    }
+    ) {}
 
 }

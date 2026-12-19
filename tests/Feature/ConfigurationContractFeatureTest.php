@@ -1,11 +1,18 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
+use App\Http\Middleware\RestrictApiDocsAccess;
+use App\Models\User;
+use Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -25,9 +32,8 @@ use Tests\TestCase;
  */
 class ConfigurationContractFeatureTest extends TestCase
 {
-
     #[Test]
-    public function theConfigurationCheckCommandPasses(): void
+    public function the_configuration_check_command_passes(): void
     {
         // The command that docker/entrypoint.sh runs before starting the api and
         // worker runtimes. If it fails here, a container will refuse to boot.
@@ -35,24 +41,24 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theHorizonDashboardGateDeniesByDefaultAndAllowsOnlyConfiguredEmails(): void
+    public function the_horizon_dashboard_gate_denies_by_default_and_allows_only_configured_emails(): void
     {
         // Exercises the GATE, not the config value behind it. The dashboard shows
         // failed-job payloads, which carry whatever the job was handed.
-        $user = \App\Models\User::factory()->create();
+        $user = User::factory()->create();
 
         config()->set('custom.horizon_dashboard_emails', []);
-        self::assertTrue(\Illuminate\Support\Facades\Gate::forUser($user)->denies('viewHorizon'));
+        self::assertTrue(Gate::forUser($user)->denies('viewHorizon'));
 
         config()->set('custom.horizon_dashboard_emails', ['someone-else@example.com']);
-        self::assertTrue(\Illuminate\Support\Facades\Gate::forUser($user)->denies('viewHorizon'));
+        self::assertTrue(Gate::forUser($user)->denies('viewHorizon'));
 
         config()->set('custom.horizon_dashboard_emails', [$user->email]);
-        self::assertTrue(\Illuminate\Support\Facades\Gate::forUser($user)->allows('viewHorizon'));
+        self::assertTrue(Gate::forUser($user)->allows('viewHorizon'));
     }
 
     #[Test]
-    public function theCommittedDefaultsAreSafeRegardlessOfTheTestEnvironment(): void
+    public function the_committed_defaults_are_safe_regardless_of_the_test_environment(): void
     {
         // Asserts the COMMITTED defaults, not whatever .env.testing happens to
         // set. The previous versions of these read the test environment's value,
@@ -78,7 +84,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function signInSessionsDefaultToThirtyDays(): void
+    public function sign_in_sessions_default_to_thirty_days(): void
     {
         // The committed default, read with the variable unset — not whatever the
         // test environment sets — so raising it cannot pass unnoticed.
@@ -98,14 +104,14 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function emailLinksExpireAfterAnHour(): void
+    public function email_links_expire_after_an_hour(): void
     {
         // Sign-up verification and email change confirmation share this one setting.
         self::assertSame(60, (require config_path('auth.php'))['verification']['expire']);
     }
 
     #[Test]
-    public function theSignInBudgetPerAddressDefaultsToThirtyPerMinute(): void
+    public function the_sign_in_budget_per_address_defaults_to_thirty_per_minute(): void
     {
         // The committed default, read with the variable unset, so loosening it cannot pass unnoticed.
         $this->withEnv('RATE_LIMIT_SIGN_IN_PER_IP', null, function (): void {
@@ -116,7 +122,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function expiredAndRevokedTokensArePurgedDailyOnOneServer(): void
+    public function expired_and_revoked_tokens_are_purged_daily_on_one_server(): void
     {
         // Every sign-in adds a token row and nothing else removes one.
         $events = collect(app(Schedule::class)->events())
@@ -132,7 +138,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function postgresDefaultsToARefusingSslMode(): void
+    public function postgres_defaults_to_a_refusing_ssl_mode(): void
     {
         // `prefer` — libpq's default, and Laravel's stock value — negotiates TLS
         // and SILENTLY falls back to plaintext, so a downgraded connection leaves
@@ -153,7 +159,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function databaseConnectionsAreTimeBounded(): void
+    public function database_connections_are_time_bounded(): void
     {
         // Without a connect timeout an unreachable database blocks every php-fpm
         // worker until the OS gives up, turning a database problem into a total
@@ -165,7 +171,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function persistentDatabaseConnectionsAreOffByDefault(): void
+    public function persistent_database_connections_are_off_by_default(): void
     {
         // Persistent connections are held per PHP worker process, so the server
         // sees (replicas x workers) connections whether or not they are in use.
@@ -173,7 +179,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function redisTlsEnforcesPeerVerification(): void
+    public function redis_tls_enforces_peer_verification(): void
     {
         // TLS without verification stops a passive listener and nothing else,
         // which is not the threat model that justifies running Redis over TLS.
@@ -189,7 +195,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function plainRedisCarriesNoTransportSecuritySettings(): void
+    public function plain_redis_carries_no_transport_security_settings(): void
     {
         // The local-development shape, and the baseline the cases below differ
         // from. TLS off must leave the connection a plain tcp one: a stray
@@ -208,7 +214,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function authenticatedRedisPassesBothCredentialsThrough(): void
+    public function authenticated_redis_passes_both_credentials_through(): void
     {
         // A managed endpoint typically issues an ACL username as well as a
         // password. Dropping the username silently downgrades the connection to
@@ -226,7 +232,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function redisTlsWithoutACustomCaVerifiesAgainstTheSystemTrustStore(): void
+    public function redis_tls_without_a_custom_ca_verifies_against_the_system_trust_store(): void
     {
         // The managed-service case: a publicly trusted certificate and no CA to
         // supply. `cafile` must then be ABSENT rather than present-and-empty —
@@ -242,7 +248,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function redisTlsAcceptsAPrivateCaAndAClientCertificate(): void
+    public function redis_tls_accepts_a_private_ca_and_a_client_certificate(): void
     {
         // The private-CA case is the one people disable verification for. It is
         // supported properly instead: supply the CA, keep verification on.
@@ -263,7 +269,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function noEnvironmentVariableCanWeakenRedisPeerVerification(): void
+    public function no_environment_variable_can_weaken_redis_peer_verification(): void
     {
         // The insecure escape hatch must not exist. Its usual shape is an
         // environment variable someone sets "just for now" during an incident and
@@ -291,7 +297,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function everyRedisConsumerSharesOneConnectionDefinition(): void
+    public function every_redis_consumer_shares_one_connection_definition(): void
     {
         // Cache, queue, Horizon, locks and rate limiting must not be able to
         // drift apart in transport security. Configuring one and forgetting
@@ -309,7 +315,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theHorizonTimeoutStaysBelowTheQueueRetryWindow(): void
+    public function the_horizon_timeout_stays_below_the_queue_retry_window(): void
     {
         // If the worker timeout meets or exceeds retry_after, the queue hands the
         // job to a second worker while the first is still running it, and the job
@@ -321,7 +327,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function horizonProcessCountsAreEnvironmentDriven(): void
+    public function horizon_process_counts_are_environment_driven(): void
     {
         // Worker concurrency is a deployment decision. Hard-coding it means a
         // fork edits committed config — a code change and a release — to scale.
@@ -335,7 +341,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function horizonDoesNotTerminateBeforeItsWorkersDrain(): void
+    public function horizon_does_not_terminate_before_its_workers_drain(): void
     {
         // Fast termination bets on the old process being allowed to finish. In a
         // container the platform SIGKILLs after the grace period, so returning
@@ -344,7 +350,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function trustedProxiesUseTheFrameworksOwnConfigHook(): void
+    public function trusted_proxies_use_the_frameworks_own_config_hook(): void
     {
         // Laravel's TrustProxies middleware falls back to
         // `config('trustedproxy.proxies')`. This asserts the template feeds that
@@ -356,7 +362,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function laravelBelievesWhatTheBaseImagesNginxPassesOnceAProxyIsListed(): void
+    public function laravel_believes_what_the_base_images_nginx_passes_once_a_proxy_is_listed(): void
     {
         // TRUSTED_PROXIES is the base image's nginx setting (comma-separated).
         // nginx resolves the client into REMOTE_ADDR and strips forwarded headers
@@ -371,7 +377,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function trustAnyProxyIsAnExplicitOptInOfItsOwn(): void
+    public function trust_any_proxy_is_an_explicit_opt_in_of_its_own(): void
     {
         // The managed-platform case: the balancer's address is unknowable, so
         // nginx is left unfiltered and Laravel believes every peer. It must be
@@ -390,12 +396,12 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function xForwardedHostIsNeverTrusted(): void
+    public function x_forwarded_host_is_never_trusted(): void
     {
         // Trusting it lets a client choose the host Laravel believes it serves,
         // which poisons every generated absolute URL — reset links, verification
         // links and signed URLs — while the signature stays valid.
-        $headers = (new \ReflectionClass(\Illuminate\Http\Middleware\TrustProxies::class))
+        $headers = (new \ReflectionClass(TrustProxies::class))
             ->getStaticPropertyValue('alwaysTrustHeaders');
 
         self::assertIsInt($headers, 'bootstrap/app.php must pin the trusted header set.');
@@ -405,7 +411,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function passportKeysAreInjectableFromTheEnvironment(): void
+    public function passport_keys_are_injectable_from_the_environment(): void
     {
         // Key STABILITY is the deployment requirement: a pair generated per
         // container means a token minted by one replica fails on the next, and a
@@ -426,15 +432,15 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theProductionLogChannelWritesToTheContainerStream(): void
+    public function the_production_log_channel_writes_to_the_container_stream(): void
     {
         // A file inside an ephemeral container filesystem is written, rotated and
         // then thrown away with the container that produced it.
-        self::assertSame('php://stderr', config('logging.channels.stderr.with.stream'));
+        self::assertSame('php://stderr', config('logging.channels.stderr.handler_with.stream'));
     }
 
     #[Test]
-    public function signedUrlsAreShortLived(): void
+    public function signed_urls_are_short_lived(): void
     {
         // A signed URL is a bearer credential for one object, routinely pasted
         // into chat and logged by intermediaries.
@@ -445,7 +451,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function everyDiskExceptPublicStoresObjectsPrivately(): void
+    public function every_disk_except_public_stores_objects_privately(): void
     {
         // An object store is unforgiving here: a bucket serving publicly readable
         // objects has no second gate behind it, and nothing inside the
@@ -474,7 +480,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function noStorageDiskRequiresStaticCredentials(): void
+    public function no_storage_disk_requires_static_credentials(): void
     {
         // Workload identity is the recommended production posture: with the
         // key/secret and key-file variables unset, each SDK falls back to its
@@ -495,7 +501,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function queueBookkeepingUsesTheApplicationsOwnDatabase(): void
+    public function queue_bookkeeping_uses_the_applications_own_database(): void
     {
         // Laravel's stock fallback here is `sqlite`. With DB_CONNECTION unset
         // that split the application (pgsql) from its batch and failed-job
@@ -512,7 +518,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theLocalDiskCanIssueTemporaryUrls(): void
+    public function the_local_disk_can_issue_temporary_urls(): void
     {
         // Without `serve`, temporaryUrl() throws on a local disk, so the
         // development path diverges from the production one — which means the
@@ -521,7 +527,7 @@ class ConfigurationContractFeatureTest extends TestCase
     }
 
     #[Test]
-    public function apiDocumentationStaysRestricted(): void
+    public function api_documentation_stays_restricted(): void
     {
         // The generated OpenAPI document describes every endpoint, including the
         // administrative ones, and marks which of them answer without a token.
@@ -531,23 +537,23 @@ class ConfigurationContractFeatureTest extends TestCase
         // exercised over HTTP in ApiDocsAccessFeatureTest.
         $middleware = config('scramble.middleware');
 
-        self::assertContains(\App\Http\Middleware\RestrictApiDocsAccess::class, $middleware);
+        self::assertContains(RestrictApiDocsAccess::class, $middleware);
 
         // Scramble's own gate defers to a `viewApiDocs` gate that can never pass
         // here (no session login), so leaving it attached would be misleading
         // about where the decision is actually made.
-        self::assertNotContains(\Dedoc\Scramble\Http\Middleware\RestrictedDocsAccess::class, $middleware);
+        self::assertNotContains(RestrictedDocsAccess::class, $middleware);
 
         // The limiter must run BEFORE the gate: middleware after a rejection
         // never runs, so the reverse order leaves credential guesses uncounted.
         self::assertLessThan(
-            array_search(\App\Http\Middleware\RestrictApiDocsAccess::class, $middleware, true),
+            array_search(RestrictApiDocsAccess::class, $middleware, true),
             array_search('throttle:api-docs', $middleware, true)
         );
     }
 
     #[Test]
-    public function theApiDocumentationCredentialIsUnsetByDefault(): void
+    public function the_api_documentation_credential_is_unset_by_default(): void
     {
         // Asserts the COMMITTED defaults, not the test environment's values. A
         // fork that inherits an enabled flag or a shipped credential would
@@ -557,6 +563,48 @@ class ConfigurationContractFeatureTest extends TestCase
         self::assertFalse($config['api_docs']['enabled']);
         self::assertEmpty($config['api_docs']['username']);
         self::assertEmpty($config['api_docs']['password']);
+    }
+
+    #[Test]
+    public function sessions_are_serialized_as_json(): void
+    {
+        // PHP serialization turns a leaked APP_KEY into code execution through gadget
+        // chains in a forged session payload; JSON cannot carry an object.
+        self::assertSame('json', config('session.serialization'));
+    }
+
+    #[Test]
+    public function mail_transport_security_is_set_by_scheme(): void
+    {
+        // Laravel's mailer reads `scheme` only; an `encryption` key is silently ignored,
+        // so a fork setting MAIL_ENCRYPTION=tls would believe it had TLS it did not ask for.
+        $smtp = config('mail.mailers.smtp');
+
+        self::assertArrayHasKey('scheme', $smtp);
+        self::assertArrayNotHasKey('encryption', $smtp);
+    }
+
+    #[Test]
+    public function the_local_disk_is_rooted_outside_the_public_storage_folder(): void
+    {
+        self::assertSame(storage_path('app/private'), config('filesystems.disks.local.root'));
+        self::assertTrue(config('filesystems.disks.local.throw'), 'A failed write must raise, not return false.');
+    }
+
+    #[Test]
+    public function shared_store_key_prefixes_default_to_the_application_name(): void
+    {
+        // Two applications on one Redis or one cookie domain must not read each other's
+        // keys. The committed defaults are derived from APP_NAME (the upstream scheme).
+        $this->withEnvs(['APP_NAME' => 'Acme Api', 'CACHE_PREFIX' => null, 'REDIS_PREFIX' => null, 'SESSION_COOKIE' => null], function (): void {
+            $cache = require config_path('cache.php');
+            $database = require config_path('database.php');
+            $session = require config_path('session.php');
+
+            self::assertSame('acme-api-cache-', $cache['prefix']);
+            self::assertSame('acme-api-database-', $database['redis']['options']['prefix']);
+            self::assertSame('acme-api-session', $session['cookie']);
+        });
     }
 
     /**
@@ -569,11 +617,7 @@ class ConfigurationContractFeatureTest extends TestCase
      * $_SERVER, and the test reads the ORIGINAL value while appearing to override
      * it. That produced a confusing false failure before this helper existed.
      *
-     * @param string $key
-     * @param string|null $value - null unsets the variable for the duration
-     * @param callable $callback
-     *
-     * @return void
+     * @param  string|null  $value  - null unsets the variable for the duration
      */
     private function withEnv(string $key, ?string $value, callable $callback): void
     {
@@ -587,7 +631,7 @@ class ConfigurationContractFeatureTest extends TestCase
                 return;
             }
 
-            putenv($key . '=' . $newValue);
+            putenv($key.'='.$newValue);
             $_ENV[$key] = $newValue;
             $_SERVER[$key] = $newValue;
         };
@@ -608,10 +652,7 @@ class ConfigurationContractFeatureTest extends TestCase
      * plus a client certificate — so asserting on one variable at a time would
      * not describe any configuration a deployment actually uses.
      *
-     * @param array<string, string|null> $variables - null unsets that variable for the duration
-     * @param callable $callback
-     *
-     * @return void
+     * @param  array<string, string|null>  $variables  - null unsets that variable for the duration
      */
     private function withEnvs(array $variables, callable $callback): void
     {
@@ -647,5 +688,4 @@ class ConfigurationContractFeatureTest extends TestCase
     {
         return (require config_path('database.php'))['redis']['default'];
     }
-
 }

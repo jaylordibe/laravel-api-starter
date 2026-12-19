@@ -1,15 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
+use App\Models\User;
 use App\Utils\FileUtil;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Throwable;
 
+/**
+ * @mixin User
+ */
 class UserResource extends BaseResource
 {
-
     /**
      * Shown when a user has no profile image, or when one cannot be signed.
      *
@@ -20,7 +25,6 @@ class UserResource extends BaseResource
     /**
      * Transform the resource into an array.
      *
-     * @param Request $request
      *
      * @return array<string, mixed>
      */
@@ -36,7 +40,7 @@ class UserResource extends BaseResource
 
         $data['profileImage'] = $this->resolveProfileImageUrl();
 
-        if (!$this->isPendingEmailVisibleTo($request)) {
+        if (! $this->isPendingEmailVisibleTo($request)) {
             $data['pendingEmail'] = null;
             $data['pendingEmailExpiresAt'] = null;
         }
@@ -50,15 +54,11 @@ class UserResource extends BaseResource
      * Whether the pending email change is shown: only to its own user, and only while it can still be
      * confirmed. The address is unconfirmed and user-typed, possibly someone else's, so an admin reading the
      * record does not see it; and an expired change is not pending, though its columns stay until replaced.
-     *
-     * @param Request $request
-     *
-     * @return bool
      */
     private function isPendingEmailVisibleTo(Request $request): bool
     {
         return $request->user()?->id === $this->id
-            && !empty($this->pending_email_expires_at)
+            && ! empty($this->pending_email_expires_at)
             && $this->pending_email_expires_at->isFuture();
     }
 
@@ -85,8 +85,6 @@ class UserResource extends BaseResource
      * the storage backend would render as a perfectly healthy API serving default
      * avatars, and nobody would look. null says "there should be something here
      * and I could not produce it", which is the truth.
-     *
-     * @return string|null
      */
     private function resolveProfileImageUrl(): ?string
     {
@@ -108,5 +106,4 @@ class UserResource extends BaseResource
             return null;
         }
     }
-
 }

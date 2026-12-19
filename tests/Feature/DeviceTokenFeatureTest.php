@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Data\DeviceTokenData;
@@ -9,7 +11,6 @@ use App\Enums\DeviceType;
 use App\Models\DeviceToken;
 use App\Models\User;
 use App\Repositories\DeviceTokenRepository;
-use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -22,13 +23,10 @@ use Tests\TestCase;
  */
 class DeviceTokenFeatureTest extends TestCase
 {
-
     private string $resource = '/api/device-tokens';
 
     /**
      * A plain user, authenticated for the following requests.
-     *
-     * @return User
      */
     private function signedInUser(): User
     {
@@ -49,23 +47,23 @@ class DeviceTokenFeatureTest extends TestCase
             'appPlatform' => fake()->randomElement(AppPlatform::cases())->value,
             'deviceType' => fake()->randomElement(DeviceType::cases())->value,
             'deviceOs' => fake()->randomElement(DeviceOs::cases())->value,
-            'deviceOsVersion' => fake()->numerify('##.##.##')
+            'deviceOsVersion' => fake()->numerify('##.##.##'),
         ];
     }
 
     #[Test]
-    public function testCreate(): void
+    public function test_create(): void
     {
         $user = $this->signedInUser();
         $payload = $this->payload();
 
         $response = $this->post($this->resource, $payload);
 
-        $response->assertCreated()->assertJson(['userId' => $user->id] + $payload);
+        $response->assertCreated()->assertJson(['data' => ['userId' => $user->id] + $payload]);
     }
 
     #[Test]
-    public function testGetPaginatedListsOnlyTheCallersTokens(): void
+    public function test_get_paginated_lists_only_the_callers_tokens(): void
     {
         $user = $this->signedInUser();
         $ownTokens = DeviceToken::factory()->count(3)->create(['user_id' => $user->id]);
@@ -80,7 +78,7 @@ class DeviceTokenFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aNegativePageSizeStillReturnsABoundedPage(): void
+    public function a_negative_page_size_still_returns_a_bounded_page(): void
     {
         $user = $this->signedInUser();
         DeviceToken::factory()->count(12)->create(['user_id' => $user->id]);
@@ -93,31 +91,31 @@ class DeviceTokenFeatureTest extends TestCase
     }
 
     #[Test]
-    public function testGetPaginatedFiltersByDeviceOs(): void
+    public function test_get_paginated_filters_by_device_os(): void
     {
         $user = $this->signedInUser();
         $ios = DeviceToken::factory()->create(['user_id' => $user->id, 'device_os' => DeviceOs::IOS->value]);
         DeviceToken::factory()->create(['user_id' => $user->id, 'device_os' => DeviceOs::ANDROID->value]);
 
-        $response = $this->get("{$this->resource}?deviceOs=" . DeviceOs::IOS->value);
+        $response = $this->get("{$this->resource}?deviceOs=".DeviceOs::IOS->value);
 
         $response->assertOk();
         self::assertSame([$ios->id], collect($response->json('data'))->pluck('id')->all());
     }
 
     #[Test]
-    public function testGetById(): void
+    public function test_get_by_id(): void
     {
         $user = $this->signedInUser();
         $deviceToken = DeviceToken::factory()->create(['user_id' => $user->id]);
 
         $this->get("{$this->resource}/{$deviceToken->id}")
             ->assertOk()
-            ->assertJson(['id' => $deviceToken->id]);
+            ->assertJsonPath('data.id', $deviceToken->id);
     }
 
     #[Test]
-    public function testUpdate(): void
+    public function test_update(): void
     {
         $user = $this->signedInUser();
         $deviceToken = DeviceToken::factory()->create(['user_id' => $user->id]);
@@ -125,24 +123,23 @@ class DeviceTokenFeatureTest extends TestCase
 
         $this->put("{$this->resource}/{$deviceToken->id}", $payload)
             ->assertOk()
-            ->assertJson(['id' => $deviceToken->id, 'userId' => $user->id, 'token' => $payload['token']]);
+            ->assertJson(['data' => ['id' => $deviceToken->id, 'userId' => $user->id, 'token' => $payload['token']]]);
     }
 
     #[Test]
-    public function testDelete(): void
+    public function test_delete(): void
     {
         $user = $this->signedInUser();
         $deviceToken = DeviceToken::factory()->create(['user_id' => $user->id]);
 
         $this->delete("{$this->resource}/{$deviceToken->id}")
-            ->assertOk()
-            ->assertJson(['success' => true]);
+            ->assertNoContent();
 
         $this->assertSoftDeleted('device_tokens', ['id' => $deviceToken->id]);
     }
 
     #[Test]
-    public function anotherUsersTokenCannotBeReadUpdatedOrDeleted(): void
+    public function another_users_token_cannot_be_read_updated_or_deleted(): void
     {
         $this->signedInUser();
         /** @var DeviceToken $victimToken */
@@ -151,15 +148,15 @@ class DeviceTokenFeatureTest extends TestCase
         $uri = "{$this->resource}/{$victimToken->id}";
 
         // Each answers exactly as for an id that does not exist, so ids cannot be probed.
-        $this->get($uri)->assertBadRequest()->assertJson(['message' => 'Device token not found.']);
-        $this->put($uri, $this->payload())->assertBadRequest()->assertJson(['message' => 'Failed to update device token.']);
-        $this->delete($uri)->assertBadRequest()->assertJson(['message' => 'Failed to delete device token.']);
+        $this->get($uri)->assertNotFound()->assertExactJson(['message' => 'Record not found.']);
+        $this->put($uri, $this->payload())->assertNotFound()->assertExactJson(['message' => 'Record not found.']);
+        $this->delete($uri)->assertNotFound()->assertExactJson(['message' => 'Record not found.']);
 
         self::assertSame($before, $victimToken->refresh()->only(['user_id', 'token', 'device_os', 'deleted_at']));
     }
 
     #[Test]
-    public function savingAnExistingTokenNeverChangesItsOwner(): void
+    public function saving_an_existing_token_never_changes_its_owner(): void
     {
         // Defence in depth behind the owner-scoped lookup: even handed another user's id, an
         // update must not move a token to them.
@@ -182,18 +179,18 @@ class DeviceTokenFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aMissingTokenAnswersLikeAnotherUsersToken(): void
+    public function a_missing_token_answers_like_another_users_token(): void
     {
         $this->signedInUser();
         $missingId = (int) DeviceToken::withTrashed()->max('id') + 1000;
 
         $this->get("{$this->resource}/{$missingId}")
-            ->assertBadRequest()
-            ->assertJson(['message' => 'Device token not found.']);
+            ->assertNotFound()
+            ->assertExactJson(['message' => 'Record not found.']);
     }
 
     #[Test]
-    public function relationsCannotBeLoadedOnDeviceTokens(): void
+    public function relations_cannot_be_loaded_on_device_tokens(): void
     {
         // A device token's owner is the caller; nothing about the owner is loaded through this resource.
         $user = $this->signedInUser();
@@ -201,8 +198,8 @@ class DeviceTokenFeatureTest extends TestCase
 
         foreach ([$this->resource, "{$this->resource}/{$deviceToken->id}"] as $path) {
             $this->get("{$path}?relations=user")
-                ->assertBadRequest()
-                ->assertExactJson(['success' => false, 'message' => 'The requested relation is not supported.']);
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['relations' => 'The requested relation is not supported.']);
         }
     }
 
@@ -222,18 +219,16 @@ class DeviceTokenFeatureTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidDeviceTokenFields')]
-    public function anInvalidFieldIsAValidationErrorAndCreatesNothing(string $field, mixed $value): void
+    public function an_invalid_field_is_a_validation_error_and_creates_nothing(string $field, mixed $value): void
     {
         $this->signedInUser();
         $payload = $this->payload();
         $payload[$field] = $value;
 
         $this->postJson($this->resource, $payload)
-            ->assertBadRequest()
-            ->assertJson(['success' => false])
-            ->assertJsonPath('message', fn (string $message): bool => str_contains(strtolower($message), strtolower(Str::snake($field, ' '))));
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors($field);
 
         self::assertSame(0, DeviceToken::withTrashed()->count());
     }
-
 }

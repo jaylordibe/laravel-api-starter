@@ -1,16 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
 
 class DeviceTokenResource extends BaseResource
 {
-
     /**
      * Transform the resource into an array.
      *
-     * @param Request $request
      *
      * @return array<string, mixed>
      */
@@ -23,5 +23,4 @@ class DeviceTokenResource extends BaseResource
 
         return $data;
     }
-
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use App\Models\User;
@@ -9,7 +11,6 @@ use Laravel\Horizon\HorizonApplicationServiceProvider;
 
 class HorizonServiceProvider extends HorizonApplicationServiceProvider
 {
-
     /**
      * Bootstrap any application services.
      */
@@ -32,8 +33,6 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
      * job payloads, and a failed job's payload routinely contains whatever the
      * job was given — user records, tokens, addresses. An allowlist that is empty
      * until somebody deliberately fills it cannot be left accidentally open.
-     *
-     * @return void
      */
     protected function gate(): void
     {
@@ -47,5 +46,4 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
             return in_array($user->email, $allowedEmails, true);
         });
     }
-
 }

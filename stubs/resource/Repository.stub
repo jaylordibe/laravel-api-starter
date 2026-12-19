@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories;
+
+use App\Data\{{modelName}}Data;
+use App\Data\{{modelName}}FilterData;
+use App\Models\{{modelName}};
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+class {{modelName}}Repository
+{
+    /**
+     * Save {{modelNameSpaceCase}}.
+     */
+    public function save({{modelName}}Data ${{modelNameCamelCase}}Data, ?{{modelName}} ${{modelNameCamelCase}} = null): {{modelName}}
+    {
+        ${{modelNameCamelCase}} ??= new {{modelName}};
+        ${{modelNameCamelCase}}->save();
+
+        return ${{modelNameCamelCase}}->refresh();
+    }
+
+    /**
+     * Find {{modelNameSpaceCase}} by id, or fail with a 404.
+     *
+     * @param  array<int, string>  $relations
+     *
+     * @throws ModelNotFoundException<{{modelName}}>
+     */
+    public function findOrFail(int $id, array $relations = []): {{modelName}}
+    {
+        return {{modelName}}::with($relations)->findOrFail($id);
+    }
+
+    /**
+     * Apply filters to {{modelNameSpaceCase}} query.
+     *
+     * @param  Builder<{{modelName}}>  ${{modelNameCamelCase}}Builder
+     * @return Builder<{{modelName}}>
+     */
+    public function applyFilters(Builder ${{modelNameCamelCase}}Builder, {{modelName}}FilterData ${{modelNameCamelCase}}FilterData): Builder
+    {
+        if (! empty(${{modelNameCamelCase}}FilterData->meta->relations)) {
+            ${{modelNameCamelCase}}Builder->with(${{modelNameCamelCase}}FilterData->meta->relations);
+        }
+
+        if (! empty(${{modelNameCamelCase}}FilterData->meta->columns)) {
+            ${{modelNameCamelCase}}Builder->select(${{modelNameCamelCase}}FilterData->meta->columns);
+        }
+
+        if (! empty(${{modelNameCamelCase}}FilterData->meta->sortField)) {
+            ${{modelNameCamelCase}}Builder->orderBy(${{modelNameCamelCase}}FilterData->meta->sortField, ${{modelNameCamelCase}}FilterData->meta->sortDirection);
+        }
+
+        return ${{modelNameCamelCase}}Builder;
+    }
+
+    /**
+     * Get paginated {{modelNameSpaceCasePlural}}.
+     *
+     *
+     * @return LengthAwarePaginator<{{modelName}}>
+     */
+    public function getPaginated({{modelName}}FilterData ${{modelNameCamelCase}}FilterData): LengthAwarePaginator
+    {
+        return $this->applyFilters({{modelName}}::query(), ${{modelNameCamelCase}}FilterData)->paginate(${{modelNameCamelCase}}FilterData->meta->perPage);
+    }
+
+    /**
+     * Delete {{modelNameSpaceCase}}.
+     */
+    public function delete({{modelName}} ${{modelNameCamelCase}}): void
+    {
+        ${{modelNameCamelCase}}->delete();
+    }
+}

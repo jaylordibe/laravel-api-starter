@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Utils\FileUtil;
 use Barryvdh\Snappy\Facades\SnappyPdf;
 use Illuminate\Http\RedirectResponse;
@@ -23,9 +25,9 @@ if (app()->environment('local')) {
                 'title' => 'Sample PDF Export',
                 'content' => 'This is a sample content for PDF export.',
             ];
-            $fileName = 'sample_pdf_export_' . Str::random() . '.pdf';
+            $fileName = 'sample_pdf_export_'.Str::random().'.pdf';
             SnappyPdf::loadView('pdf/test', $data)->save(FileUtil::getStoragePath($fileName));
-//            SnappyPdf::loadView('pdf/test', $data)->download($fileName);
+            //            SnappyPdf::loadView('pdf/test', $data)->download($fileName);
         });
     });
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 use App\Models\DeviceToken;
@@ -10,11 +12,8 @@ use Illuminate\Support\Facades\Http;
 
 class PushNotificationUtil
 {
-
     /**
      * Get the URL for sending push notification.
-     *
-     * @return string
      */
     private static function getUrl(): string
     {
@@ -26,12 +25,11 @@ class PushNotificationUtil
     /**
      * Get the access token for sending push notification.
      *
-     * @return string
      * @throws Exception
      */
     private static function getAccessToken(): string
     {
-        $client = new Client();
+        $client = new Client;
         $client->setAuthConfig(config('custom.firebase_project_service_account_file'));
         $client->addScope('https://www.googleapis.com/auth/firebase.messaging');
         $client->useApplicationDefaultCredentials();
@@ -43,9 +41,6 @@ class PushNotificationUtil
     /**
      * Send push notification to user.
      *
-     * @param int $userId
-     * @param string $title
-     * @param string $body
      *
      * @throws Exception
      * @throws ConnectionException
@@ -64,11 +59,10 @@ class PushNotificationUtil
                         'token' => $deviceToken->token,
                         'notification' => [
                             'title' => $title,
-                            'body' => $body
-                        ]
-                    ]
+                            'body' => $body,
+                        ],
+                    ],
                 ]);
         });
     }
-
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 use Laravel\Mcp\Server\Registrar;
@@ -18,13 +20,8 @@ use Laravel\Passport\Passport;
  */
 class McpTokenUtil
 {
-
     /**
      * Whether the token was issued for MCP.
-     *
-     * @param ScopeAuthorizable|null $token
-     *
-     * @return bool
      */
     public static function isMcpToken(?ScopeAuthorizable $token): bool
     {
@@ -41,10 +38,6 @@ class McpTokenUtil
 
     /**
      * Whether the token is a usable MCP token: issued through the MCP sign-in AND carrying `mcp:use`.
-     *
-     * @param ScopeAuthorizable|null $token
-     *
-     * @return bool
      */
     public static function isUsableOnMcp(?ScopeAuthorizable $token): bool
     {
@@ -55,14 +48,10 @@ class McpTokenUtil
 
     /**
      * Whether the token's client uses the authorization-code grant.
-     *
-     * @param ScopeAuthorizable $token
-     *
-     * @return bool
      */
     private static function issuedThroughAuthorizationCode(ScopeAuthorizable $token): bool
     {
-        if (!$token instanceof AccessToken || empty($token->oauth_client_id)) {
+        if (! $token instanceof AccessToken || empty($token->oauth_client_id)) {
             return false;
         }
 
@@ -70,5 +59,4 @@ class McpTokenUtil
 
         return $client !== null && $client->hasGrantType('authorization_code');
     }
-
 }

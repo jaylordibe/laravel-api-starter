@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests;
 
 use App\Models\User;
@@ -11,20 +13,15 @@ use Laravel\Passport\Passport;
 
 abstract class TestCase extends BaseTestCase
 {
-
     use RefreshDatabase;
 
     /**
      * Seeds each test database once; every test then runs in a rolled-back transaction.
-     *
-     * @var string
      */
     protected string $seeder = TestDatabaseSeeder::class;
 
     /**
      * The application's default auth guard, captured before any request can switch it.
-     *
-     * @var string
      */
     private string $defaultGuard;
 
@@ -40,17 +37,12 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Login.
-     *
-     * @param string $identifier
-     * @param string $password
-     *
-     * @return string
      */
     protected function login(string $identifier, string $password = 'password'): string
     {
         $data = [
             'identifier' => $identifier,
-            'password' => $password
+            'password' => $password,
         ];
         $response = $this->post('/api/auth/sign-in', $data);
 
@@ -63,8 +55,6 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Login system admin user through the real sign-in endpoint, for tests about tokens and sessions.
-     *
-     * @return string
      */
     protected function loginSystemAdminUser(): string
     {
@@ -73,8 +63,6 @@ abstract class TestCase extends BaseTestCase
 
     /**
      * Authenticate the following requests as the seeded system admin.
-     *
-     * @return User
      */
     protected function actingAsSystemAdmin(): User
     {
@@ -88,8 +76,6 @@ abstract class TestCase extends BaseTestCase
     /**
      * Reset authentication between requests of one test that must each sign in afresh (the app instance,
      * session and default headers are otherwise shared, and sign-in switches the default guard).
-     *
-     * @return void
      */
     protected function forgetAuthenticatedUsers(): void
     {
@@ -98,5 +84,4 @@ abstract class TestCase extends BaseTestCase
         $this->app['auth']->forgetGuards();
         $this->app['auth']->shouldUse($this->defaultGuard);
     }
-
 }

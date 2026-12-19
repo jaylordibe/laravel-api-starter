@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Enums\UserPermission;
@@ -11,7 +13,6 @@ use Spatie\Permission\PermissionRegistrar;
 
 class PermissionsSeeder extends Seeder
 {
-
     /**
      * Run the database seeds.
      */
@@ -32,5 +33,4 @@ class PermissionsSeeder extends Seeder
             Role::firstOrCreate(['name' => $userRole->value, 'guard_name' => UserPermission::getApiGuardName()])->syncPermissions(UserPermission::fromUserRole($userRole));
         }
     }
-
 }

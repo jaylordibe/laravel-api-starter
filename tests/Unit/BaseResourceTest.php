@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Http\Resources\ActivityLogResource;
@@ -17,27 +19,24 @@ use Tests\TestCase;
  */
 class BaseResourceTest extends TestCase
 {
-
     /**
      * A user carrying every field a Resource must never expose.
-     *
-     * @return User
      */
     private function userWithSecrets(): User
     {
-        return (new User())->forceFill([
+        return (new User)->forceFill([
             'id' => 7,
             'first_name' => 'Ada',
             'email' => 'ada@example.com',
             'password' => 'not-a-real-hash',
-            'remember_token' => 'not-a-real-token'
+            'remember_token' => 'not-a-real-token',
         ]);
     }
 
     #[Test]
-    public function aLoadedRelationIsNotSerializedUnlessTheResourceMapsIt(): void
+    public function a_loaded_relation_is_not_serialized_unless_the_resource_maps_it(): void
     {
-        $appVersion = (new AppVersion())->forceFill(['id' => 1, 'version' => '1.0.0']);
+        $appVersion = (new AppVersion)->forceFill(['id' => 1, 'version' => '1.0.0']);
         $appVersion->setRelation('createdByUser', $this->userWithSecrets());
 
         $data = (new AppVersionResource($appVersion))->resolve(Request::create('/'));
@@ -50,9 +49,9 @@ class BaseResourceTest extends TestCase
     }
 
     #[Test]
-    public function aMappedRelationIsRenderedThroughItsOwnResource(): void
+    public function a_mapped_relation_is_rendered_through_its_own_resource(): void
     {
-        $activity = (new Activity())->forceFill(['id' => 3, 'log_name' => 'default', 'description' => 'Signed in']);
+        $activity = (new Activity)->forceFill(['id' => 3, 'log_name' => 'default', 'description' => 'Signed in']);
         $activity->setRelation('causer', $this->userWithSecrets());
 
         $data = json_decode(json_encode((new ActivityLogResource($activity))->resolve(Request::create('/'))), true);
@@ -66,9 +65,9 @@ class BaseResourceTest extends TestCase
     }
 
     #[Test]
-    public function aCauserThatNoLongerResolvesRendersAsNull(): void
+    public function a_causer_that_no_longer_resolves_renders_as_null(): void
     {
-        $activity = (new Activity())->forceFill(['id' => 4, 'log_name' => 'default', 'description' => 'Signed in']);
+        $activity = (new Activity)->forceFill(['id' => 4, 'log_name' => 'default', 'description' => 'Signed in']);
         $activity->setRelation('causer', null);
 
         $data = json_decode(json_encode((new ActivityLogResource($activity))->resolve(Request::create('/'))), true);
@@ -78,13 +77,12 @@ class BaseResourceTest extends TestCase
     }
 
     #[Test]
-    public function anUnloadedCauserIsLeftOut(): void
+    public function an_unloaded_causer_is_left_out(): void
     {
-        $activity = (new Activity())->forceFill(['id' => 5, 'log_name' => 'default', 'description' => 'Signed in']);
+        $activity = (new Activity)->forceFill(['id' => 5, 'log_name' => 'default', 'description' => 'Signed in']);
 
         $data = json_decode(json_encode((new ActivityLogResource($activity))->resolve(Request::create('/'))), true);
 
         self::assertArrayNotHasKey('user', $data);
     }
-
 }

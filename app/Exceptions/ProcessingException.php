@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exceptions;
 
 use Exception;
@@ -9,21 +11,18 @@ use Throwable;
 
 class ProcessingException extends Exception
 {
-
     /**
      * Additional context for the error.
-     *
-     * @var array
      */
     public readonly array $context;
 
     /**
      * Create a new exception instance.
      *
-     * @param string $message The exception message.
-     * @param array $context Additional data to help debug or explain the error.
-     * @param int $code The exception code.
-     * @param Throwable|null $previous The previous throwable used for the exception chaining.
+     * @param  string  $message  The exception message.
+     * @param  array  $context  Additional data to help debug or explain the error.
+     * @param  int  $code  The exception code.
+     * @param  Throwable|null  $previous  The previous throwable used for the exception chaining.
      */
     public function __construct(string $message = 'Processing failed', array $context = [], int $code = 422, ?Throwable $previous = null)
     {
@@ -54,7 +53,6 @@ class ProcessingException extends Exception
      */
     public function render(Request $request): JsonResponse
     {
-        return response()->json(['success' => false, 'message' => $this->getMessage()], $this->getCode());
+        return response()->json(['message' => $this->getMessage()], $this->getCode());
     }
-
 }

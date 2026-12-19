@@ -109,13 +109,10 @@ Run them **before** the new build starts serving. The old build then runs agains
 the new schema for the length of the swap, so every migration must be
 backwards-compatible — expand → migrate → contract, across two releases.
 
-**The migrations up to and including the `oauth_*` set dated 2026-02-20 are a
-fresh-project baseline**, not an upgrade path. They describe a new database
-only: a database created from an earlier copy of this template has a different
-migration history, and running these against it is unsupported — it can skip changes or try to re-create tables. A
-fork with a live database keeps its own migration history and ports later
-changes as new migrations. Every migration added after the baseline is additive
-and runs forward from it, and baseline migrations are never edited again.
+**The template's migrations describe a new database.** The template is always
+current and edits its migrations in place (`AGENTS.md`); a project created from
+it owns its migration history from its first deploy, and from then on adds new
+migrations for every change.
 
 ---
 

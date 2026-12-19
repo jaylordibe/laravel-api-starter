@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exceptions;
 
 use Exception;
@@ -11,15 +13,11 @@ use Illuminate\Http\RedirectResponse;
  */
 class InvalidVerificationLinkException extends Exception
 {
-
     /**
      * Render the exception into an HTTP response.
-     *
-     * @return RedirectResponse
      */
     public function render(): RedirectResponse
     {
-        return redirect()->away(config('custom.app_frontend_url') . '/?verified=0');
+        return redirect()->away(config('custom.app_frontend_url').'/?verified=0');
     }
-
 }

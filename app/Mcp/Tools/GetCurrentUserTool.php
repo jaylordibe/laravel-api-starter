@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mcp\Tools;
 
 use App\Models\User;
@@ -31,13 +33,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class GetCurrentUserTool extends Tool
 {
-
     /**
      * Handle the tool request.
-     *
-     * @param Request $request
-     *
-     * @return ResponseFactory
      */
     public function handle(Request $request): ResponseFactory
     {
@@ -54,7 +51,6 @@ class GetCurrentUserTool extends Tool
     /**
      * The tool takes no input.
      *
-     * @param JsonSchema $schema
      *
      * @return array<string, mixed>
      */
@@ -66,7 +62,6 @@ class GetCurrentUserTool extends Tool
     /**
      * Get the tool's output schema.
      *
-     * @param JsonSchema $schema
      *
      * @return array<string, mixed>
      */
@@ -78,5 +73,4 @@ class GetCurrentUserTool extends Tool
             'roles' => $schema->array()->items($schema->string())->required(),
         ];
     }
-
 }

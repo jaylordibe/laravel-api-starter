@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Providers;
 
 use App\Enums\UserPermission;
@@ -9,18 +11,16 @@ use App\Repositories\SingleUseRefreshTokenRepository;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 use Laravel\Passport\Bridge\RefreshTokenRepository;
 use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
-
     /**
      * Register any application services.
      *
@@ -41,28 +41,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // Disable the wrapping of the outermost resource
-        JsonResource::withoutWrapping();
-
         // MCP OAuth tokens (routes/oauth.php): the only tokens issued through an authorization code.
         Passport::tokensExpireIn(now()->addMinutes(config('custom.mcp.oauth.access_token_ttl_minutes')));
         Passport::refreshTokensExpireIn(now()->addDays(config('custom.mcp.oauth.refresh_token_ttl_days')));
         Passport::authorizationView('mcp.authorize');
         // The reset link opens the client app, which posts the token back to /api/reset-password.
         ResetPassword::createUrlUsing(fn (User $user, string $token): string => config('custom.app_frontend_url')
-            . '/reset-password?' . http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()]));
+            .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->getEmailForPasswordReset()]));
 
         // Personal access tokens: what sign-in issues through createToken(), so this is the session lifetime.
         Passport::personalAccessTokensExpireIn(now()->addMinutes(config('custom.auth.token_ttl_minutes')));
 
         // Public limiter for unauthenticated endpoints
         RateLimiter::for('public', function (Request $request) {
-            return Limit::perMinute(config('custom.rate_limits.public'))->by('ip:' . $request->ip());
+            return Limit::perMinute(config('custom.rate_limits.public'))->by('ip:'.$request->ip());
         });
 
         // Very strict limiter for highly sensitive endpoints
         RateLimiter::for('sensitive', function (Request $request) {
-            return Limit::perMinute(config('custom.rate_limits.sensitive'))->by('ip:' . $request->ip());
+            return Limit::perMinute(config('custom.rate_limits.sensitive'))->by('ip:'.$request->ip());
         });
 
         // Authenticated routes that check or set a password (step-up): per USER, so a stolen token cannot
@@ -70,9 +67,9 @@ class AppServiceProvider extends ServiceProvider
         // budget of everyone behind it the way the IP-keyed `sensitive` limiter would.
         RateLimiter::for('step-up', function (Request $request) {
             // The IP fallback only matters if this ever ran before authentication: callers must not share one key.
-            $key = $request->user()?->id ? 'user:' . $request->user()->id : 'ip:' . $request->ip();
+            $key = $request->user()?->id ? 'user:'.$request->user()->id : 'ip:'.$request->ip();
 
-            return Limit::perMinute(config('custom.rate_limits.sensitive'))->by('step-up:' . $key);
+            return Limit::perMinute(config('custom.rate_limits.sensitive'))->by('step-up:'.$key);
         });
 
         // Sign-in: per account and IP like Laravel's starter kits, plus an aggregate budget per IP so
@@ -91,7 +88,7 @@ class AppServiceProvider extends ServiceProvider
         // Primary limiter for authenticated endpoints, with multiple layers to mitigate different abuse scenarios
         RateLimiter::for('api', function (Request $request) {
             $user = $request->user();
-            $tokenId = $user?->token()?->id;
+            $tokenId = $user?->currentAccessTokenId();
             $userId = $user?->id;
             $ip = $request->ip();
 
@@ -113,7 +110,7 @@ class AppServiceProvider extends ServiceProvider
         // Stricter limiter for resource-intensive endpoints
         RateLimiter::for('heavy', function (Request $request) {
             $user = $request->user();
-            $tokenId = $user?->token()?->id;
+            $tokenId = $user?->currentAccessTokenId();
             $ip = $request->ip();
 
             return [
@@ -127,20 +124,20 @@ class AppServiceProvider extends ServiceProvider
         // browses the rendered result locally, so this is generous for a human and useless for a
         // guesser.
         RateLimiter::for('api-docs', function (Request $request) {
-            return Limit::perMinute(config('custom.rate_limits.api_docs'))->by('ip:' . $request->ip());
+            return Limit::perMinute(config('custom.rate_limits.api_docs'))->by('ip:'.$request->ip());
         });
 
         // The MCP endpoint (/api/mcp). Keyed by address because it runs BEFORE the client token is
         // checked: an unauthenticated caller has nothing else to key on, and counting first is what
         // caps token guessing.
         RateLimiter::for('mcp', function (Request $request) {
-            return Limit::perMinute(config('custom.rate_limits.mcp'))->by('mcp:ip:' . $request->ip());
+            return Limit::perMinute(config('custom.rate_limits.mcp'))->by('mcp:ip:'.$request->ip());
         });
 
         // The MCP OAuth endpoints (discovery, registration, authorize, token, consent), keyed by address:
         // unauthenticated by nature, and every registration writes a row. The sign-in form uses `sign-in`.
         RateLimiter::for('oauth', function (Request $request) {
-            return Limit::perMinute(config('custom.rate_limits.oauth'))->by('oauth:ip:' . $request->ip());
+            return Limit::perMinute(config('custom.rate_limits.oauth'))->by('oauth:ip:'.$request->ip());
         });
 
         // Define the gate permissions. checkPermissionTo denies an unseeded permission instead of throwing.
@@ -150,5 +147,4 @@ class AppServiceProvider extends ServiceProvider
             });
         }
     }
-
 }

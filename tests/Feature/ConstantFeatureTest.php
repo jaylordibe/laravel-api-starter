@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use PHPUnit\Framework\Attributes\Test;
@@ -7,11 +9,10 @@ use Tests\TestCase;
 
 class ConstantFeatureTest extends TestCase
 {
-
     private string $resource = '/api/constants';
 
     #[Test]
-    public function testGetActivityLogTypes(): void
+    public function test_get_activity_log_types(): void
     {
         $this->actingAsSystemAdmin();
         $response = $this->get("{$this->resource}/activity-log-type");
@@ -20,7 +21,7 @@ class ConstantFeatureTest extends TestCase
     }
 
     #[Test]
-    public function testGetAppPlatforms(): void
+    public function test_get_app_platforms(): void
     {
         $this->actingAsSystemAdmin();
         $response = $this->get("{$this->resource}/app-platform");
@@ -29,7 +30,7 @@ class ConstantFeatureTest extends TestCase
     }
 
     #[Test]
-    public function testGetDeviceOs(): void
+    public function test_get_device_os(): void
     {
         $this->actingAsSystemAdmin();
         $response = $this->get("{$this->resource}/device-os");
@@ -38,7 +39,7 @@ class ConstantFeatureTest extends TestCase
     }
 
     #[Test]
-    public function testGetDeviceTypes(): void
+    public function test_get_device_types(): void
     {
         $this->actingAsSystemAdmin();
         $response = $this->get("{$this->resource}/device-type");
@@ -47,7 +48,7 @@ class ConstantFeatureTest extends TestCase
     }
 
     #[Test]
-    public function testGetSpreadsheetReaderTypes(): void
+    public function test_get_spreadsheet_reader_types(): void
     {
         $this->actingAsSystemAdmin();
         $response = $this->get("{$this->resource}/spreadsheet-reader-type");
@@ -56,12 +57,11 @@ class ConstantFeatureTest extends TestCase
     }
 
     #[Test]
-    public function testGetUserRoles(): void
+    public function test_get_user_roles(): void
     {
         $this->actingAsSystemAdmin();
         $response = $this->get("{$this->resource}/user-role");
 
         $response->assertOk();
     }
-
 }

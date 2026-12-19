@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Rules;
 
 use App\Utils\AppUtil;
@@ -9,17 +11,15 @@ use Illuminate\Translation\PotentiallyTranslatedString;
 
 class PhilippinePhoneNumberRule implements ValidationRule
 {
-
     /**
      * Run the validation rule.
      *
-     * @param Closure(string, ?string=): PotentiallyTranslatedString $fail
+     * @param  Closure(string, ?string=): PotentiallyTranslatedString  $fail
      */
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (!AppUtil::isValidPhilippinePhoneNumber($value)) {
+        if (! AppUtil::isValidPhilippinePhoneNumber($value)) {
             $fail('The :attribute field must be a valid Philipine phone number.');
         }
     }
-
 }

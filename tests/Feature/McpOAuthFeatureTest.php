@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\User;
@@ -9,15 +11,15 @@ use App\Utils\McpSignInUtil;
 use App\Utils\McpTokenUtil;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 use Laravel\Passport\Bridge\RefreshTokenRepository;
 use Laravel\Passport\Passport;
-use Spatie\Permission\Models\Role;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
+use Spatie\Permission\Models\Role;
 use Tests\SignsInMcpClients;
 use Tests\TestCase;
 
@@ -35,21 +37,16 @@ use Tests\TestCase;
  */
 class McpOAuthFeatureTest extends TestCase
 {
-
     use SignsInMcpClients;
 
     /**
      * What n8n's "MCP OAuth2 API" credential registers (n8n source, packages/cli/src/oauth/oauth.service.ts):
      * its own callback, its own name, no grant_types and no token_endpoint_auth_method.
-     *
-     * @var string
      */
     private string $n8nCallback = 'https://n8n.example.com/rest/oauth2-credential/callback';
 
     /**
      * A known issuer, so the metadata assertions are independent of the environment's APP_URL.
-     *
-     * @return void
      */
     protected function setUp(): void
     {
@@ -60,34 +57,26 @@ class McpOAuthFeatureTest extends TestCase
 
     /**
      * POST tools/list to the MCP endpoint with a bearer token.
-     *
-     * @param string $accessToken
-     *
-     * @return TestResponse
      */
     private function callMcp(string $accessToken): TestResponse
     {
         $this->forgetAuthenticatedUsers();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $accessToken,
+            'Authorization' => 'Bearer '.$accessToken,
             'Accept' => 'application/json, text/event-stream',
         ])->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => (object) []]);
     }
 
     /**
      * Call get_current_user with a bearer token.
-     *
-     * @param string $accessToken
-     *
-     * @return TestResponse
      */
     private function getCurrentUser(string $accessToken): TestResponse
     {
         $this->forgetAuthenticatedUsers();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $accessToken,
+            'Authorization' => 'Bearer '.$accessToken,
             'Accept' => 'application/json, text/event-stream',
         ])->postJson('/api/mcp', [
             'jsonrpc' => '2.0',
@@ -100,33 +89,28 @@ class McpOAuthFeatureTest extends TestCase
     /**
      * A REST request with a bearer token.
      *
-     * @param string $method
-     * @param string $uri
-     * @param string $accessToken
-     * @param array<string, mixed> $data
-     *
-     * @return TestResponse
+     * @param  array<string, mixed>  $data
      */
     private function rest(string $method, string $uri, string $accessToken, array $data = []): TestResponse
     {
         $this->forgetAuthenticatedUsers();
 
-        return $this->withHeaders(['Authorization' => 'Bearer ' . $accessToken])->json($method, $uri, $data);
+        return $this->withHeaders(['Authorization' => 'Bearer '.$accessToken])->json($method, $uri, $data);
     }
 
     #[Test]
-    public function refusesAnUnauthenticatedCallWithAChallengeNamingTheResourceMetadata(): void
+    public function refuses_an_unauthenticated_call_with_a_challenge_naming_the_resource_metadata(): void
     {
         $response = $this->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertUnauthorized();
 
         self::assertStringContainsString(
-            'resource_metadata="' . url('/.well-known/oauth-protected-resource/api/mcp') . '"',
+            'resource_metadata="'.url('/.well-known/oauth-protected-resource/api/mcp').'"',
             (string) $response->headers->get('WWW-Authenticate')
         );
     }
 
     #[Test]
-    public function servesProtectedResourceMetadataNamingThisEndpointAndItsAuthorizationServer(): void
+    public function serves_protected_resource_metadata_naming_this_endpoint_and_its_authorization_server(): void
     {
         foreach (['/.well-known/oauth-protected-resource/api/mcp', '/.well-known/oauth-protected-resource'] as $path) {
             $this->getJson($path)
@@ -144,7 +128,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function pinsEveryAdvertisedUrlToTheIssuerWhateverTheHostHeaderSays(): void
+    public function pins_every_advertised_url_to_the_issuer_whatever_the_host_header_says(): void
     {
         foreach (['/.well-known/oauth-authorization-server', '/.well-known/oauth-protected-resource/api/mcp'] as $path) {
             $body = $this->withHeaders(['Host' => 'evil.example', 'X-Forwarded-Host' => 'evil.example'])->getJson($path)->assertOk()->json();
@@ -158,7 +142,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function servesAuthorizationServerMetadataWithPkceS256AndRegistration(): void
+    public function serves_authorization_server_metadata_with_pkce_s256_and_registration(): void
     {
         $this->getJson('/.well-known/oauth-authorization-server')
             ->assertOk()
@@ -172,7 +156,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function connectsAClientAndToolsActAsTheSignedInUser(): void
+    public function connects_a_client_and_tools_act_as_the_signed_in_user(): void
     {
         $user = User::factory()->create();
         $user->assignRole(Role::findByName('system_admin', 'api'));
@@ -187,7 +171,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function identifiesAUserWithNoRoleAsHavingNone(): void
+    public function identifies_a_user_with_no_role_as_having_none(): void
     {
         $user = User::factory()->create();
         $tokens = $this->signInMcpClient($user->email);
@@ -196,7 +180,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function acceptsTheUsernameAsTheSignInIdentifier(): void
+    public function accepts_the_username_as_the_sign_in_identifier(): void
     {
         $user = User::factory()->create();
         $tokens = $this->signInMcpClient($user->username);
@@ -205,7 +189,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function renewsAccessWithARotatingRefreshToken(): void
+    public function renews_access_with_a_rotating_refresh_token(): void
     {
         $tokens = $this->signInMcpClient(User::factory()->create()->email);
 
@@ -218,7 +202,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function connectsN8nsCredentialWithoutAClientIdUsingPkceAndResource(): void
+    public function connects_n8ns_credential_without_a_client_id_using_pkce_and_resource(): void
     {
         $user = User::factory()->create();
         $registered = $this->postJson('/oauth/register', [
@@ -238,7 +222,7 @@ class McpOAuthFeatureTest extends TestCase
         $url = $this->authorizationUrl($clientId, $pkce['challenge'], ['resource' => $resource], $this->n8nCallback);
         $redirect = $this->decide($this->signInToConsent($url, $user->email), $clientId);
         $location = (string) $redirect->headers->get('Location');
-        self::assertStringStartsWith($this->n8nCallback . '?', $location);
+        self::assertStringStartsWith($this->n8nCallback.'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         self::assertSame('state-123', $query['state']);
 
@@ -259,7 +243,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function decliningConsentSendsAccessDeniedAndNoCode(): void
+    public function declining_consent_sends_access_denied_and_no_code(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -279,16 +263,16 @@ class McpOAuthFeatureTest extends TestCase
     public static function refusedSignIns(): array
     {
         return [
-            'a wrong password' => ['wrong-password', 'Invalid username or password'],
-            'an unknown account' => ['unknown', 'Invalid username or password'],
-            'an unverified account' => ['unverified', 'Email not yet verified. Please check your email and verify.'],
-            'a deleted account' => ['deleted', 'Invalid username or password'],
+            'a wrong password' => ['wrong-password', 'These credentials do not match our records.'],
+            'an unknown account' => ['unknown', 'These credentials do not match our records.'],
+            'an unverified account' => ['unverified', 'Your email address is not verified.'],
+            'a deleted account' => ['deleted', 'These credentials do not match our records.'],
         ];
     }
 
     #[Test]
     #[DataProvider('refusedSignIns')]
-    public function refusesASignInLeavingTheClientUnconnected(string $case, string $message): void
+    public function refuses_a_sign_in_leaving_the_client_unconnected(string $case, string $message): void
     {
         $user = match ($case) {
             'unverified' => User::factory()->unverified()->create(),
@@ -330,7 +314,7 @@ class McpOAuthFeatureTest extends TestCase
 
     #[Test]
     #[DataProvider('forbiddenRedirects')]
-    public function refusesToRegisterAForbiddenRedirect(string $redirectUri): void
+    public function refuses_to_register_a_forbidden_redirect(string $redirectUri): void
     {
         $this->postJson('/oauth/register', ['client_name' => 'Bad', 'redirect_uris' => [$redirectUri]])
             ->assertStatus(400)
@@ -338,7 +322,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function narrowsHttpsRedirectsToTheConfiguredOrigins(): void
+    public function narrows_https_redirects_to_the_configured_origins(): void
     {
         config(['custom.mcp.oauth.redirect_domains' => 'https://claude.ai']);
 
@@ -362,11 +346,11 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     /**
-     * @param array<string, string> $extra
+     * @param  array<string, string>  $extra
      */
     #[Test]
     #[DataProvider('refusedAuthorizationRequests')]
-    public function refusesAnAuthorizationRequestWithoutRedirecting(array $extra, string $error): void
+    public function refuses_an_authorization_request_without_redirecting(array $extra, string $error): void
     {
         $clientId = $this->registerMcpClient();
 
@@ -377,7 +361,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function refusesAnUnregisteredRedirectWithoutRedirectingToIt(): void
+    public function refuses_an_unregistered_redirect_without_redirecting_to_it(): void
     {
         $clientId = $this->registerMcpClient();
 
@@ -388,7 +372,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function acceptsA127LoopbackRedirectOnAnotherPortButMatchesLocalhostExactly(): void
+    public function accepts_a127_loopback_redirect_on_another_port_but_matches_localhost_exactly(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient(['redirect_uris' => ['http://127.0.0.1:9876/callback', $this->loopbackRedirect]]);
@@ -407,7 +391,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function refusesAWrongCodeVerifierAndARedeemedCode(): void
+    public function refuses_a_wrong_code_verifier_and_a_redeemed_code(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -422,7 +406,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aRedeemedCodeCannotBeRedeemedAgain(): void
+    public function a_redeemed_code_cannot_be_redeemed_again(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -436,7 +420,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function anMcpTokenIsRefusedByTheRestApi(): void
+    public function an_mcp_token_is_refused_by_the_rest_api(): void
     {
         $tokens = $this->signInMcpClient(User::factory()->create()->email);
 
@@ -445,7 +429,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aRestSignInTokenIsRefusedByMcp(): void
+    public function a_rest_sign_in_token_is_refused_by_mcp(): void
     {
         $user = User::factory()->create();
         $restToken = $this->login($user->email);
@@ -457,9 +441,7 @@ class McpOAuthFeatureTest extends TestCase
     /**
      * Assert the MCP client can no longer call the endpoint or renew its access.
      *
-     * @param array{access_token: string, refresh_token: string, client_id: string} $tokens
-     *
-     * @return void
+     * @param  array{access_token: string, refresh_token: string, client_id: string}  $tokens
      */
     private function assertAccessEnded(array $tokens): void
     {
@@ -470,18 +452,18 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function accessEndsAfterSignOutEverywhere(): void
+    public function access_ends_after_sign_out_everywhere(): void
     {
         $user = User::factory()->create();
         $tokens = $this->signInMcpClient($user->email);
 
-        $this->rest('POST', '/api/auth/sign-out-all', $this->login($user->email))->assertOk();
+        $this->rest('POST', '/api/auth/sign-out-all', $this->login($user->email))->assertNoContent();
 
         $this->assertAccessEnded($tokens);
     }
 
     #[Test]
-    public function accessEndsAfterTheUserChangesTheirPassword(): void
+    public function access_ends_after_the_user_changes_their_password(): void
     {
         $user = User::factory()->create();
         $tokens = $this->signInMcpClient($user->email);
@@ -490,13 +472,13 @@ class McpOAuthFeatureTest extends TestCase
             'currentPassword' => 'password',
             'password' => 'a-new-password-1',
             'passwordConfirmation' => 'a-new-password-1',
-        ])->assertOk();
+        ])->assertNoContent();
 
         $this->assertAccessEnded($tokens);
     }
 
     #[Test]
-    public function accessEndsAfterAnAdministratorResetsThePassword(): void
+    public function access_ends_after_an_administrator_resets_the_password(): void
     {
         $user = User::factory()->create();
         $tokens = $this->signInMcpClient($user->email);
@@ -504,24 +486,24 @@ class McpOAuthFeatureTest extends TestCase
         $this->rest('PUT', "/api/users/{$user->id}/password", $this->loginSystemAdminUser(), [
             'password' => 'a-new-password-1',
             'passwordConfirmation' => 'a-new-password-1',
-        ])->assertOk();
+        ])->assertNoContent();
 
         $this->assertAccessEnded($tokens);
     }
 
     #[Test]
-    public function accessEndsWhenTheAccountIsDeleted(): void
+    public function access_ends_when_the_account_is_deleted(): void
     {
         $user = User::factory()->create();
         $tokens = $this->signInMcpClient($user->email);
 
-        $this->rest('DELETE', "/api/users/{$user->id}", $this->loginSystemAdminUser())->assertOk();
+        $this->rest('DELETE', "/api/users/{$user->id}", $this->loginSystemAdminUser())->assertNoContent();
 
         $this->assertAccessEnded($tokens);
     }
 
     #[Test]
-    public function accessEndsWhenTheAccessTokenExpires(): void
+    public function access_ends_when_the_access_token_expires(): void
     {
         // The guard checks the token's own `exp`, fixed at issue, so the token is issued to expire at once.
         Passport::tokensExpireIn(now()->addSecond());
@@ -532,7 +514,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aCodeIssuedBeforeSignOutEverywhereCannotBeRedeemedAfterIt(): void
+    public function a_code_issued_before_sign_out_everywhere_cannot_be_redeemed_after_it(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -540,7 +522,7 @@ class McpOAuthFeatureTest extends TestCase
         $consent = $this->signInToConsent($this->authorizationUrl($clientId, $pkce['challenge']), $user->email);
         $code = $this->callbackQuery($this->decide($consent, $clientId))['code'];
 
-        $this->rest('POST', '/api/auth/sign-out-all', $this->login($user->email))->assertOk();
+        $this->rest('POST', '/api/auth/sign-out-all', $this->login($user->email))->assertNoContent();
 
         $this->exchangeCode([
             'code' => $code,
@@ -551,11 +533,11 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function signingInAgainRestoresAccessWithANewToken(): void
+    public function signing_in_again_restores_access_with_a_new_token(): void
     {
         $user = User::factory()->create();
         $this->signInMcpClient($user->email);
-        $this->rest('POST', '/api/auth/sign-out-all', $this->login($user->email))->assertOk();
+        $this->rest('POST', '/api/auth/sign-out-all', $this->login($user->email))->assertNoContent();
         // A sign-in in the same second as the revocation counts as before it.
         $this->travel(1)->seconds();
 
@@ -565,7 +547,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function thePagesCannotBeFramedAndLoadNothingFromElsewhere(): void
+    public function the_pages_cannot_be_framed_and_load_nothing_from_elsewhere(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient(['redirect_uris' => [$this->n8nCallback]]);
@@ -589,7 +571,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theConsentPageShowsTheClientNameEscapedAndTheRegisteredRedirect(): void
+    public function the_consent_page_shows_the_client_name_escaped_and_the_registered_redirect(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient(['client_name' => '<script>alert("x")</script>', 'redirect_uris' => [$this->n8nCallback]]);
@@ -607,7 +589,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theFormsSitBehindCsrfProtectionAndCarryTheToken(): void
+    public function the_forms_sit_behind_csrf_protection_and_carry_the_token(): void
     {
         // The middleware groups are attached to the router when the HTTP kernel is built.
         $this->app->make(Kernel::class);
@@ -627,7 +609,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function asksForThePasswordAndConsentAgainOnTheNextAuthorization(): void
+    public function asks_for_the_password_and_consent_again_on_the_next_authorization(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -640,7 +622,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function refusesAnUnauthenticatedGetOrDeleteWithTheSameChallenge(): void
+    public function refuses_an_unauthenticated_get_or_delete_with_the_same_challenge(): void
     {
         foreach (['GET', 'DELETE'] as $method) {
             $response = $this->json($method, '/api/mcp')->assertUnauthorized();
@@ -649,7 +631,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aWildcardScopeStillYieldsAnMcpTokenThatRestRefuses(): void
+    public function a_wildcard_scope_still_yields_an_mcp_token_that_rest_refuses(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -670,7 +652,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aTokenFromTheMcpSignInIsAnMcpTokenWhateverItsScopes(): void
+    public function a_token_from_the_mcp_sign_in_is_an_mcp_token_whatever_its_scopes(): void
     {
         $clientId = $this->registerMcpClient();
         $personalClientId = (string) DB::table('oauth_clients')->whereJsonContains('grant_types', 'personal_access')->value('id');
@@ -701,7 +683,7 @@ class McpOAuthFeatureTest extends TestCase
 
     #[Test]
     #[DataProvider('revocations')]
-    public function aSignInLeftOnTheConsentPageAcrossARevocationCannotApprove(string $revocation): void
+    public function a_sign_in_left_on_the_consent_page_across_a_revocation_cannot_approve(string $revocation): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -712,13 +694,13 @@ class McpOAuthFeatureTest extends TestCase
         $this->freshRequestState();
         $restToken = $this->login($user->email);
         if ($revocation === 'sign-out-all') {
-            $this->rest('POST', '/api/auth/sign-out-all', $restToken)->assertOk();
+            $this->rest('POST', '/api/auth/sign-out-all', $restToken)->assertNoContent();
         } else {
             $this->rest('PUT', '/api/users/auth/password', $restToken, [
                 'currentPassword' => 'password',
                 'password' => 'a-new-password-1',
                 'passwordConfirmation' => 'a-new-password-1',
-            ])->assertOk();
+            ])->assertNoContent();
         }
 
         $response = $this->decide($consent, $clientId);
@@ -729,7 +711,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aSignInOlderThanTheWindowCannotApprove(): void
+    public function a_sign_in_older_than_the_window_cannot_approve(): void
     {
         $user = User::factory()->create();
         $clientId = $this->registerMcpClient();
@@ -741,7 +723,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aCodeOrRefreshTokenIsClaimedByExactlyOneRedemption(): void
+    public function a_code_or_refresh_token_is_claimed_by_exactly_one_redemption(): void
     {
         $tokens = $this->signInMcpClient(User::factory()->create()->email);
         $refreshTokenId = (string) DB::table('oauth_refresh_tokens')->where('revoked', false)->value('id');
@@ -755,7 +737,7 @@ class McpOAuthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function everyMcpAndOAuthRouteIsRateLimited(): void
+    public function every_mcp_and_o_auth_route_is_rate_limited(): void
     {
         $this->app->make(Kernel::class);
         $router = app('router');
@@ -771,7 +753,7 @@ class McpOAuthFeatureTest extends TestCase
         ];
 
         foreach ($router->getRoutes()->getRoutes() as $route) {
-            if (!array_key_exists($route->uri(), $expected)) {
+            if (! array_key_exists($route->uri(), $expected)) {
                 continue;
             }
             $limiter = $route->getName() === 'mcp.oauth.login.submit' ? 'throttle:sign-in' : $expected[$route->uri()];
@@ -782,5 +764,4 @@ class McpOAuthFeatureTest extends TestCase
         $signIn = $router->getRoutes()->getByName('mcp.oauth.login.submit');
         self::assertContains('throttle:oauth', $signIn->excludedMiddleware());
     }
-
 }

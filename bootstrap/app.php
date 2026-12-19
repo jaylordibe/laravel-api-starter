@@ -1,26 +1,28 @@
 <?php
 
-use App\Utils\ResponseUtil;
-use Illuminate\Auth\Access\AuthorizationException;
+declare(strict_types=1);
+
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__ . '/../routes/web.php',
-        api: __DIR__ . '/../routes/api.php',
-        commands: __DIR__ . '/../routes/console.php',
+        web: __DIR__.'/../routes/web.php',
+        api: __DIR__.'/../routes/api.php',
+        commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function () {
             Route::group([], base_path('routes/oauth.php'));
         },
     )
-    ->withMiddleware(function (Middleware $middleware) {
+    ->withMiddleware(function (Middleware $middleware): void {
         // Prevent from redirecting to login page (which triggers RouteNotFoundException)
         $middleware->redirectGuestsTo(function ($request) {
             return null;
@@ -58,19 +60,35 @@ return Application::configure(basePath: dirname(__DIR__))
             | Request::HEADER_X_FORWARDED_PROTO
             | Request::HEADER_X_FORWARDED_AWS_ELB);
     })
-    ->withExceptions(function (Exceptions $exceptions) {
+    ->withExceptions(function (Exceptions $exceptions): void {
+        /*
+         * Every response under /api is JSON, whether or not the client sent
+         * `Accept: application/json` — a 404, 405, 429 or 500 included, never an
+         * HTML error page. The render callbacks below still decide the body for
+         * the exceptions they handle; this only decides the format of the rest.
+         */
+        $exceptions->shouldRenderJsonWhen(
+            fn (Request $request) => $request->is('api', 'api/*') || $request->expectsJson(),
+        );
+
         $exceptions->render(function (AuthenticationException $e, $request) {
             // The MCP OAuth flow is the one browser-facing surface: a browser that is not signed in is sent to
-            // its sign-in page, which returns it to the authorization request afterwards. Every other route
-            // keeps the API's JSON 401.
+            // its sign-in page, which returns it to the authorization request afterwards. Every api/* route,
+            // and any request expecting JSON, gets the JSON 401; any other request gets the framework's 401.
             if ($request->is('oauth/authorize') && $request->isMethod('GET')) {
                 return redirect()->guest(route('mcp.oauth.login'));
             }
 
-            return ResponseUtil::unauthorized();
+            return null;
         });
 
-        $exceptions->render(function (AuthorizationException|AccessDeniedHttpException $e, $request) {
-            return ResponseUtil::forbidden();
+        // A missing or someone else's record: one fixed message, so the response never names the model
+        // class or echoes the id. A route that does not exist keeps the framework's own message.
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if ($e->getPrevious() instanceof ModelNotFoundException && $request->is('api', 'api/*')) {
+                return response()->json(['message' => 'Record not found.'], Response::HTTP_NOT_FOUND);
+            }
+
+            return null;
         });
     })->create();

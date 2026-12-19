@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
@@ -20,7 +22,6 @@ use Tests\TestCase;
  */
 class CheckWorkerCommandFeatureTest extends TestCase
 {
-
     private const string HOST = 'worker-a';
 
     protected function setUp(): void
@@ -39,7 +40,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itPassesWhenThisHostsMasterIsRunning(): void
+    public function it_passes_when_this_hosts_master_is_running(): void
     {
         $this->givenLiveMasters(['worker-a-AbCd' => 'running']);
 
@@ -47,7 +48,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itPassesWhenThisHostsMasterIsPaused(): void
+    public function it_passes_when_this_hosts_master_is_paused(): void
     {
         // Pausing is an operator action; restarting the container would undo it.
         $this->givenLiveMasters(['worker-a-AbCd' => 'paused']);
@@ -56,7 +57,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenOnlyAnotherHostsMasterIsAlive(): void
+    public function it_fails_when_only_another_hosts_master_is_alive(): void
     {
         // The reason this command exists: `horizon:status` passes here.
         $this->givenLiveMasters(['worker-b-WxYz' => 'running']);
@@ -66,7 +67,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itDoesNotMistakeAHostWhoseNameMerelyStartsTheSame(): void
+    public function it_does_not_mistake_a_host_whose_name_merely_starts_the_same(): void
     {
         // `worker-a` must not claim `worker-ab`'s master; the separator is part of the match.
         $this->givenLiveMasters(['worker-ab-WxYz' => 'running']);
@@ -75,7 +76,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itDoesNotMistakeAHostWhoseNameExtendsThisOneWithAHyphen(): void
+    public function it_does_not_mistake_a_host_whose_name_extends_this_one_with_a_hyphen(): void
     {
         // Host `worker-a-b` must not pass for host `worker-a`: a prefix match on
         // `worker-a-` would accept it.
@@ -85,7 +86,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenThisHostsMasterIsUnhealthyWhileAnotherHostsIsRunning(): void
+    public function it_fails_when_this_hosts_master_is_unhealthy_while_another_hosts_is_running(): void
     {
         // The wedged replica beside a healthy one: only this host's master counts.
         $this->givenLiveMasters([
@@ -98,7 +99,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenNoMasterIsAlive(): void
+    public function it_fails_when_no_master_is_alive(): void
     {
         $this->givenLiveMasters([]);
 
@@ -106,7 +107,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenThisHostsMasterIsInAnUnhealthyState(): void
+    public function it_fails_when_this_hosts_master_is_in_an_unhealthy_state(): void
     {
         $this->givenLiveMasters(['worker-a-AbCd' => 'terminating']);
 
@@ -117,9 +118,7 @@ class CheckWorkerCommandFeatureTest extends TestCase
     /**
      * Bind a repository whose live masters are exactly the ones given.
      *
-     * @param array<string, string> $statusesByName
-     *
-     * @return void
+     * @param  array<string, string>  $statusesByName
      */
     private function givenLiveMasters(array $statusesByName): void
     {
@@ -131,5 +130,4 @@ class CheckWorkerCommandFeatureTest extends TestCase
             ));
         });
     }
-
 }

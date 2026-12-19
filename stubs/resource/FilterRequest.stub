@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use App\Data\{{modelName}}FilterData;
+
+class {{modelName}}FilterRequest extends BaseRequest
+{
+    /**
+     * {@inheritDoc}
+     */
+    protected const array SORTABLE_FIELDS = ['id', 'created_at', 'updated_at'];
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        return [
+            'id' => ['nullable', 'integer'],
+        ];
+    }
+
+    /**
+     * Transform request to filter data object.
+     */
+    public function toFilterData(): {{modelName}}FilterData
+    {
+        return new {{modelName}}FilterData(
+            // Add {{modelName}}FilterData properties here
+            id: $this->has('id') ? $this->integer('id') : null,
+            authUser: $this->getAuthUserData(),
+            meta: $this->getMetaData()
+        );
+    }
+}

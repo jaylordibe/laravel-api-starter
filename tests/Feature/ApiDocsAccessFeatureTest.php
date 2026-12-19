@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use PHPUnit\Framework\Attributes\Test;
@@ -22,55 +24,40 @@ use Tests\TestCase;
  */
 class ApiDocsAccessFeatureTest extends TestCase
 {
-
     /**
      * The docs UI route.
-     *
-     * @var string
      */
     private string $uiRoute = '/docs/api';
 
     /**
      * The generated OpenAPI document route.
-     *
-     * @var string
      */
     private string $documentRoute = '/docs/api.json';
 
     /**
      * The configured username used across these tests.
-     *
-     * @var string
      */
     private string $username = 'docs-reader';
 
     /**
      * The configured password used across these tests.
-     *
-     * @var string
      */
     private string $password = 'correct-horse-battery-staple';
 
     /**
      * Turn the docs on with a known credential, as a configured staging environment would be.
-     *
-     * @return void
      */
     private function enableDocs(): void
     {
         config([
             'custom.api_docs.enabled' => true,
             'custom.api_docs.username' => $this->username,
-            'custom.api_docs.password' => $this->password
+            'custom.api_docs.password' => $this->password,
         ]);
     }
 
     /**
      * Pretend the application booted in the given environment.
-     *
-     * @param string $environment
-     *
-     * @return void
      */
     private function setEnvironment(string $environment): void
     {
@@ -80,18 +67,16 @@ class ApiDocsAccessFeatureTest extends TestCase
     /**
      * Build an HTTP Basic Authorization header.
      *
-     * @param string $username
-     * @param string $password
      *
      * @return array<string, string>
      */
     private function basicAuth(string $username, string $password): array
     {
-        return ['Authorization' => 'Basic ' . base64_encode($username . ':' . $password)];
+        return ['Authorization' => 'Basic '.base64_encode($username.':'.$password)];
     }
 
     #[Test]
-    public function aDeployedEnvironmentDeniesTheDocsUntilTheyAreDeliberatelyEnabled(): void
+    public function a_deployed_environment_denies_the_docs_until_they_are_deliberately_enabled(): void
     {
         // The shipped default. Nothing an operator forgets to set can open this.
         config(['custom.api_docs.enabled' => false]);
@@ -101,33 +86,33 @@ class ApiDocsAccessFeatureTest extends TestCase
     }
 
     #[Test]
-    public function anEnabledFlagWithNoCredentialStillDenies(): void
+    public function an_enabled_flag_with_no_credential_still_denies(): void
     {
         // The failure this guards against: an environment that sets the flag and forgets the
         // credential must not accept the empty username and password a bare request carries.
         config([
             'custom.api_docs.enabled' => true,
             'custom.api_docs.username' => null,
-            'custom.api_docs.password' => null
+            'custom.api_docs.password' => null,
         ]);
 
         $this->get($this->uiRoute)->assertForbidden();
     }
 
     #[Test]
-    public function halfAConfiguredCredentialIsTreatedAsNoCredential(): void
+    public function half_a_configured_credential_is_treated_as_no_credential(): void
     {
         config([
             'custom.api_docs.enabled' => true,
             'custom.api_docs.username' => $this->username,
-            'custom.api_docs.password' => ''
+            'custom.api_docs.password' => '',
         ]);
 
         $this->get($this->uiRoute)->assertForbidden();
     }
 
     #[Test]
-    public function anEnabledEnvironmentChallengesARequestThatCarriesNoCredential(): void
+    public function an_enabled_environment_challenges_a_request_that_carries_no_credential(): void
     {
         $this->enableDocs();
 
@@ -144,7 +129,7 @@ class ApiDocsAccessFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aWrongPasswordIsRejected(): void
+    public function a_wrong_password_is_rejected(): void
     {
         $this->enableDocs();
 
@@ -153,7 +138,7 @@ class ApiDocsAccessFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aWrongUsernameIsRejected(): void
+    public function a_wrong_username_is_rejected(): void
     {
         $this->enableDocs();
 
@@ -162,7 +147,7 @@ class ApiDocsAccessFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theCorrectCredentialOpensBothRoutes(): void
+    public function the_correct_credential_opens_both_routes(): void
     {
         // Scramble applies one middleware array to both routes, so this also pins that the JSON
         // document — the half that actually carries the contract — is gated identically.
@@ -173,7 +158,7 @@ class ApiDocsAccessFeatureTest extends TestCase
     }
 
     #[Test]
-    public function productionDeniesEvenWithTheFlagOnAndTheCorrectCredential(): void
+    public function production_denies_even_with_the_flag_on_and_the_correct_credential(): void
     {
         // The rule that makes a leaked staging credential worthless. Production is not a
         // configuration decision, so no combination of settings reaches the document there.
@@ -187,7 +172,7 @@ class ApiDocsAccessFeatureTest extends TestCase
     }
 
     #[Test]
-    public function localIsOpenWithoutAnyCredential(): void
+    public function local_is_open_without_any_credential(): void
     {
         // Day-to-day development sees no prompt, and needs no settings to see none.
         config(['custom.api_docs.enabled' => false]);
@@ -195,5 +180,4 @@ class ApiDocsAccessFeatureTest extends TestCase
 
         $this->get($this->uiRoute)->assertOk();
     }
-
 }

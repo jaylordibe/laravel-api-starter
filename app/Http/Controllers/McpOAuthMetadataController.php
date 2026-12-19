@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
@@ -17,11 +19,8 @@ use Laravel\Mcp\Server\Registrar;
  */
 class McpOAuthMetadataController extends Controller
 {
-
     /**
      * RFC 8414 authorization server metadata.
-     *
-     * @return JsonResponse
      */
     public function authorizationServer(): JsonResponse
     {
@@ -42,8 +41,6 @@ class McpOAuthMetadataController extends Controller
 
     /**
      * RFC 9728 protected resource metadata for /api/mcp, at the root and path-inserted locations.
-     *
-     * @return JsonResponse
      */
     public function protectedResource(): JsonResponse
     {
@@ -59,12 +56,9 @@ class McpOAuthMetadataController extends Controller
 
     /**
      * The pinned issuer, without a trailing slash.
-     *
-     * @return string
      */
     private static function issuer(): string
     {
         return rtrim((string) config('mcp.authorization_server'), '/');
     }
-
 }

@@ -1,9 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Utils\HealthUtil;
-use App\Utils\ResponseUtil;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Routing\Controller;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -33,14 +34,11 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  */
 class HealthController extends Controller
 {
-
     /**
      * Readiness probe: verifies the dependencies required to serve a request.
      *
      * Returns 200 when every dependency answers and 503 when any does not, so a
      * load balancer can act on the status code alone.
-     *
-     * @return JsonResponse
      */
     public function ready(): JsonResponse
     {
@@ -49,13 +47,11 @@ class HealthController extends Controller
             'redis' => HealthUtil::isRedisReady(),
         ];
 
-        $isReady = !in_array(false, $checks, true);
+        $isReady = ! in_array(false, $checks, true);
 
-        return ResponseUtil::json(
+        return response()->json(
             [
-                'success' => $isReady,
-                // `message` keeps this response inside the ONE error envelope
-                // docs/api-contract.md mandates ({"success", "message"}), so a
+                // `message` keeps a 503 inside the API's one error shape, so a
                 // generic client error handler reading `.message` still works.
                 // `status` and `checks` are additive, not a second shape.
                 'message' => $isReady
@@ -72,5 +68,4 @@ class HealthController extends Controller
             $isReady ? SymfonyResponse::HTTP_OK : SymfonyResponse::HTTP_SERVICE_UNAVAILABLE
         );
     }
-
 }

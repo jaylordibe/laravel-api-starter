@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Enums\SpreadsheetReaderType;
@@ -10,15 +12,11 @@ use Throwable;
 
 class SpreadsheetService
 {
-
     /**
      * Read the raw file and clean the data.
      *
-     * @param SpreadsheetReaderType $readerType
-     * @param string $filePath - the relative path of the file under the storage directory (storage/app/public)
-     * @param int $sheetIndex
+     * @param  string  $filePath  - the relative path of the file under the storage directory (storage/app/public)
      *
-     * @return array
      * @throws ProcessingException
      */
     public function readRawFileAndCleanData(SpreadsheetReaderType $readerType, string $filePath, int $sheetIndex = 0): array
@@ -26,18 +24,15 @@ class SpreadsheetService
         // Remove empty rows - checking the first 3 columns for empty values
         // Re-index the array after removing empty rows
         return $this->readRawFileAsArray($readerType, $filePath, $sheetIndex)
-                |> (fn($x) => array_filter($x, fn(array $row) => !empty($row[1]) && !empty($row[2])))
+                |> (fn ($x) => array_filter($x, fn (array $row) => ! empty($row[1]) && ! empty($row[2])))
                 |> array_values(...);
     }
 
     /**
      * Read the raw file as an array.
      *
-     * @param SpreadsheetReaderType $readerType
-     * @param string $filePath - the relative path of the file under the storage directory (storage/app/public)
-     * @param int $sheetIndex
+     * @param  string  $filePath  - the relative path of the file under the storage directory (storage/app/public)
      *
-     * @return array
      * @throws ProcessingException
      */
     public function readRawFileAsArray(SpreadsheetReaderType $readerType, string $filePath, int $sheetIndex = 0): array
@@ -53,7 +48,7 @@ class SpreadsheetService
         Log::info('SpreadsheetService@readRawFile', [
             'readerType' => $readerType,
             'filePath' => $filePath,
-            'rowCount' => count($rows)
+            'rowCount' => count($rows),
         ]);
 
         return $rows;
@@ -62,16 +57,13 @@ class SpreadsheetService
     /**
      * Read the raw file as worksheet.
      *
-     * @param SpreadsheetReaderType $readerType
-     * @param string $filePath - the relative path of the file under the storage directory (storage/app/public)
-     * @param int $sheetIndex
+     * @param  string  $filePath  - the relative path of the file under the storage directory (storage/app/public)
      *
-     * @return Worksheet
      * @throws ProcessingException
      */
     public function readRawFileAsWorkSheet(SpreadsheetReaderType $readerType, string $filePath, int $sheetIndex = 0): Worksheet
     {
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             Log::error("File not found: {$filePath}");
             throw new ProcessingException('File not found');
         }
@@ -93,5 +85,4 @@ class SpreadsheetService
             throw new ProcessingException('Unable to read the uploaded spreadsheet file.');
         }
     }
-
 }

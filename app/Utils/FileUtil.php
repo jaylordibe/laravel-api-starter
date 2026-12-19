@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 use Illuminate\Contracts\Filesystem\Filesystem;
@@ -12,7 +14,6 @@ use ZipArchive;
 
 class FileUtil
 {
-
     /**
      * Per-request memo of generated temporary URLs, keyed by disk + path + ttl.
      *
@@ -37,8 +38,6 @@ class FileUtil
      * FILESYSTEM_DISK), so switching between local, S3-compatible and GCS storage
      * is an environment variable. All of those disks store objects PRIVATELY; the
      * URL helpers below issue short-lived signed URLs instead of public links.
-     *
-     * @return Filesystem
      */
     private static function disk(): Filesystem
     {
@@ -47,8 +46,6 @@ class FileUtil
 
     /**
      * Default lifetime, in minutes, for the signed URLs issued below.
-     *
-     * @return int
      */
     private static function defaultTtlInMinutes(): int
     {
@@ -58,9 +55,8 @@ class FileUtil
     /**
      * Uploads a single file.
      *
-     * @param UploadedFile $file - the file to be uploaded
-     * @param string $path - the path where the file should be stored
-     *
+     * @param  UploadedFile  $file  - the file to be uploaded
+     * @param  string  $path  - the path where the file should be stored
      * @return string - the uploaded file path
      */
     public static function upload(UploadedFile $file, string $path = ''): string
@@ -71,9 +67,8 @@ class FileUtil
     /**
      * Uploads multiple files.
      *
-     * @param UploadedFile[]|array $files - the files to be uploaded
-     * @param string $path - the path where the files should be stored
-     *
+     * @param  array<int, UploadedFile|null>  $files  - the files to be uploaded; empty entries are skipped
+     * @param  string  $path  - the path where the files should be stored
      * @return array - the uploaded file paths
      */
     public static function uploadMultiple(array $files, string $path = ''): array
@@ -98,8 +93,7 @@ class FileUtil
     /**
      * Deletes a single file.
      *
-     * @param string $path - the path of the file that will be deleted
-     *
+     * @param  string  $path  - the path of the file that will be deleted
      * @return bool - returns true if the deletion is successful, else false
      */
     public static function delete(string $path): bool
@@ -114,8 +108,7 @@ class FileUtil
     /**
      * Deletes multiple files.
      *
-     * @param array $paths - the paths of the file that will be deleted
-     *
+     * @param  array  $paths  - the paths of the file that will be deleted
      * @return bool - returns true if the deletion is successful, else false
      */
     public static function deleteMultiple(array $paths): bool
@@ -138,9 +131,8 @@ class FileUtil
     /**
      * Generates a single pre-signed/public url that has an expiration.
      *
-     * @param string $path - the file path to generate the url from
-     * @param int|null $expirationInMinutes - minutes the url stays valid; null uses the configured default
-     *
+     * @param  string  $path  - the file path to generate the url from
+     * @param  int|null  $expirationInMinutes  - minutes the url stays valid; null uses the configured default
      * @return string - the pre-signed/public url
      */
     public static function generatePublicUrl(string $path, ?int $expirationInMinutes = null): string
@@ -163,9 +155,9 @@ class FileUtil
         // This removes the repeat-path case entirely. It does NOT make a page of
         // 100 DISTINCT objects free on GCS+ADC; see the note in DEPLOYMENT.md for
         // the options there.
-        $cacheKey = config('custom.storage.disk') . '|' . $path . '|' . $ttl;
+        $cacheKey = config('custom.storage.disk').'|'.$path.'|'.$ttl;
 
-        if (!array_key_exists($cacheKey, self::$temporaryUrlCache)) {
+        if (! array_key_exists($cacheKey, self::$temporaryUrlCache)) {
             self::$temporaryUrlCache[$cacheKey] = self::disk()->temporaryUrl($path, now()->addMinutes($ttl));
         }
 
@@ -175,9 +167,8 @@ class FileUtil
     /**
      * Generates multiple pre-signed/public urls that has an expiration.
      *
-     * @param array $paths - the file paths to generate the url from
-     * @param int|null $expirationInMinutes - minutes the url stays valid; null uses the configured default
-     *
+     * @param  array  $paths  - the file paths to generate the url from
+     * @param  int|null  $expirationInMinutes  - minutes the url stays valid; null uses the configured default
      * @return array - the pre-signed/public urls
      */
     public static function generatePublicUrls(array $paths, ?int $expirationInMinutes = null): array
@@ -202,9 +193,8 @@ class FileUtil
     /**
      * Generates a single download url that has an expiration.
      *
-     * @param string $path - the file path to generate the url from
-     * @param int|null $expirationInMinutes - minutes the url stays valid; null uses the configured default
-     *
+     * @param  string  $path  - the file path to generate the url from
+     * @param  int|null  $expirationInMinutes  - minutes the url stays valid; null uses the configured default
      * @return string - the download url
      */
     public static function generateDownloadUrl(string $path, ?int $expirationInMinutes = null): string
@@ -216,7 +206,7 @@ class FileUtil
         $expirationDate = now()->addMinutes($expirationInMinutes ?? self::defaultTtlInMinutes());
         $options = [
             'ResponseContentType' => 'application/octet-stream',
-            'ResponseContentDisposition' => 'attachment; filename=' . basename($path)
+            'ResponseContentDisposition' => 'attachment; filename='.basename($path),
         ];
 
         return self::disk()->temporaryUrl($path, $expirationDate, $options);
@@ -225,9 +215,8 @@ class FileUtil
     /**
      * Generates multiple download urls that has an expiration.
      *
-     * @param array $paths - the file paths to generate the url from
-     * @param int|null $expirationInMinutes - minutes the url stays valid; null uses the configured default
-     *
+     * @param  array  $paths  - the file paths to generate the url from
+     * @param  int|null  $expirationInMinutes  - minutes the url stays valid; null uses the configured default
      * @return array - the download urls
      */
     public static function generateDownloadUrls(array $paths, ?int $expirationInMinutes = null): array
@@ -252,9 +241,7 @@ class FileUtil
     /**
      * Checks if the given file path exists.
      *
-     * @param string $path - the file path to be checked if it exists
-     *
-     * @return bool
+     * @param  string  $path  - the file path to be checked if it exists
      */
     public static function exists(string $path): bool
     {
@@ -264,9 +251,7 @@ class FileUtil
     /**
      * Checks if the given file path is missing.
      *
-     * @param string $path - the file path to be checked if it is missing
-     *
-     * @return bool
+     * @param  string  $path  - the file path to be checked if it is missing
      */
     public static function missing(string $path): bool
     {
@@ -276,9 +261,7 @@ class FileUtil
     /**
      * Checks if the given directory path exists.
      *
-     * @param string $path - the directory path to be checked if it exists
-     *
-     * @return bool
+     * @param  string  $path  - the directory path to be checked if it exists
      */
     public static function directoryExists(string $path): bool
     {
@@ -288,9 +271,7 @@ class FileUtil
     /**
      * Checks if the given directory path is missing.
      *
-     * @param string $path - the directory path to be checked if it is missing
-     *
-     * @return bool
+     * @param  string  $path  - the directory path to be checked if it is missing
      */
     public static function directoryMissing(string $path): bool
     {
@@ -299,10 +280,6 @@ class FileUtil
 
     /**
      * Create a directory.
-     *
-     * @param string $path
-     *
-     * @return bool
      */
     public static function makeDirectory(string $path): bool
     {
@@ -311,10 +288,6 @@ class FileUtil
 
     /**
      * Delete a directory.
-     *
-     * @param string $path
-     *
-     * @return bool
      */
     public static function deleteDirectory(string $path): bool
     {
@@ -324,9 +297,7 @@ class FileUtil
     /**
      * Downloads a file using the path provided.
      *
-     * @param string $path - file path
-     *
-     * @return StreamedResponse|null
+     * @param  string  $path  - file path
      */
     public static function download(string $path): ?StreamedResponse
     {
@@ -351,10 +322,6 @@ class FileUtil
      * ships against a private bucket and fails only in the browser.
      *
      * Kept for genuinely public assets on the `public` disk.
-     *
-     * @param string $path
-     *
-     * @return string
      */
     public static function getUrl(string $path): string
     {
@@ -363,10 +330,6 @@ class FileUtil
 
     /**
      * Get the urls for the files at the given paths.
-     *
-     * @param array $paths
-     *
-     * @return array
      */
     public static function getUrls(array $paths): array
     {
@@ -391,9 +354,7 @@ class FileUtil
      * whatever tries to open it. Anything reading file CONTENT should use get()
      * or readStream(), which work on every disk.
      *
-     * @param string $path
      *
-     * @return string
      * @throws RuntimeException when the configured disk is not a local filesystem
      */
     public static function getStoragePath(string $path): string
@@ -406,10 +367,10 @@ class FileUtil
         // bare object key — so the method quietly handed back a relative string
         // that whatever opened it resolved against the process working
         // directory. The guard's own docblock describes preventing exactly that.
-        if (!self::isLocalDisk()) {
+        if (! self::isLocalDisk()) {
             throw new RuntimeException(
-                'Disk [' . config('custom.storage.disk') . '] has no local filesystem path. '
-                . 'Use FileUtil::get() or a temporary URL instead.'
+                'Disk ['.config('custom.storage.disk').'] has no local filesystem path. '
+                .'Use FileUtil::get() or a temporary URL instead.'
             );
         }
 
@@ -418,20 +379,14 @@ class FileUtil
 
     /**
      * Whether the configured storage disk is a local filesystem.
-     *
-     * @return bool
      */
     private static function isLocalDisk(): bool
     {
-        return config('filesystems.disks.' . config('custom.storage.disk') . '.driver') === 'local';
+        return config('filesystems.disks.'.config('custom.storage.disk').'.driver') === 'local';
     }
 
     /**
      * Get the contents of the file from the given path.
-     *
-     * @param string $path
-     *
-     * @return string
      */
     public static function get(string $path): string
     {
@@ -440,11 +395,6 @@ class FileUtil
 
     /**
      * Zip files.
-     *
-     * @param array $paths
-     * @param string $fileName
-     *
-     * @return string
      */
     public static function zipFiles(array $paths, string $fileName = ''): string
     {
@@ -453,9 +403,9 @@ class FileUtil
         }
 
         if (empty($fileName)) {
-            $fileName = time() . '_' . Str::uuid() . '.zip';
+            $fileName = time().'_'.Str::uuid().'.zip';
         } else {
-            if (!str_contains($fileName, '.zip')) {
+            if (! str_contains($fileName, '.zip')) {
                 $fileName .= '.zip';
             }
 
@@ -468,7 +418,7 @@ class FileUtil
             }
         }
 
-        $zip = new ZipArchive();
+        $zip = new ZipArchive;
         $zipPath = self::getStoragePath($fileName);
 
         if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE)) {
@@ -486,5 +436,4 @@ class FileUtil
 
         return $fileName;
     }
-
 }

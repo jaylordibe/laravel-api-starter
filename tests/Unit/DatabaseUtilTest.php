@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
+use App\Models\User;
 use App\Utils\DatabaseUtil;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
@@ -18,18 +21,20 @@ use Tests\TestCase;
  */
 class DatabaseUtilTest extends TestCase
 {
-
     #[Test]
-    public function itUsesIlikeOnPostgres(): void
+    public function a_contains_search_ignores_case_on_postgres(): void
     {
         // The suite runs against the real engine the application targets, so this
-        // asserts the actual behaviour rather than a mocked driver name.
+        // asserts the actual match rather than which operator was compiled.
         self::assertSame('pgsql', DB::connection()->getDriverName());
-        self::assertSame('ilike', DatabaseUtil::caseInsensitiveLikeOperator());
+        $user = User::factory()->create(['first_name' => 'Zelda']);
+
+        self::assertTrue(User::query()->whereKey($user->id)->whereLike('first_name', DatabaseUtil::containsPattern('zEL'))->exists());
+        self::assertFalse(User::query()->whereKey($user->id)->whereLike('first_name', DatabaseUtil::containsPattern('z_l'))->exists());
     }
 
     #[Test]
-    public function itEscapesLikeWildcards(): void
+    public function it_escapes_like_wildcards(): void
     {
         // Unescaped, a search for "_" matches every single character and "%"
         // matches everything — so "no results" silently becomes "the whole table".
@@ -38,7 +43,7 @@ class DatabaseUtilTest extends TestCase
     }
 
     #[Test]
-    public function itEscapesTheEscapeCharacterFirst(): void
+    public function it_escapes_the_escape_character_first(): void
     {
         // Backslash must be doubled before the wildcards are escaped, otherwise a
         // user-supplied backslash escapes the escape this method just added.
@@ -46,16 +51,15 @@ class DatabaseUtilTest extends TestCase
     }
 
     #[Test]
-    public function itBuildsAContainsPattern(): void
+    public function it_builds_a_contains_pattern(): void
     {
         self::assertSame('%jay%', DatabaseUtil::containsPattern('jay'));
         self::assertSame('%50\\%%', DatabaseUtil::containsPattern('50%'));
     }
 
     #[Test]
-    public function itLeavesOrdinaryTermsUnchanged(): void
+    public function it_leaves_ordinary_terms_unchanged(): void
     {
         self::assertSame("o'brien", DatabaseUtil::escapeLikeWildcards("o'brien"));
     }
-
 }

@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Repositories\UserRepository;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Laravel\Passport\Passport;
@@ -18,49 +21,48 @@ use Tests\TestCase;
  * `varchar` case-sensitively, so without normalisation the same address
  * registered as `Jay@Example.com` and `jay@example.com` produces TWO accounts
  * that the unique index accepts, and a sign-in typed in the wrong case fails
- * with "Invalid username or password".
+ * with "These credentials do not match our records."
  *
  * Nothing errored, nothing logged, and the test suite was green — which is why
  * these tests exist rather than a comment.
  */
 class IdentityCaseFeatureTest extends TestCase
 {
-
     #[Test]
-    public function emailIsStoredLowerCasedWhateverCaseIsSupplied(): void
+    public function email_is_stored_lower_cased_whatever_case_is_supplied(): void
     {
-        $user = User::factory()->create(['email' => 'MixedCase' . Str::random(6) . '@Example.COM']);
+        $user = User::factory()->create(['email' => 'MixedCase'.Str::random(6).'@Example.COM']);
 
         self::assertSame(Str::lower($user->getAttributes()['email']), $user->getAttributes()['email']);
         self::assertStringNotContainsString('Example.COM', $user->getAttributes()['email']);
     }
 
     #[Test]
-    public function usernameIsStoredLowerCasedWhateverCaseIsSupplied(): void
+    public function username_is_stored_lower_cased_whatever_case_is_supplied(): void
     {
-        $user = User::factory()->create(['username' => 'MixedUser' . Str::random(6)]);
+        $user = User::factory()->create(['username' => 'MixedUser'.Str::random(6)]);
 
         self::assertSame(Str::lower($user->getAttributes()['username']), $user->getAttributes()['username']);
     }
 
     #[Test]
-    public function emailIsTrimmedOnWrite(): void
+    public function email_is_trimmed_on_write(): void
     {
-        $email = '  spaced' . Str::random(6) . '@example.com  ';
+        $email = '  spaced'.Str::random(6).'@example.com  ';
         $user = User::factory()->create(['email' => $email]);
 
         self::assertSame(trim(Str::lower($email)), $user->getAttributes()['email']);
     }
 
     #[Test]
-    public function anExistingEmailIsFoundRegardlessOfTheCaseQueriedWith(): void
+    public function an_existing_email_is_found_regardless_of_the_case_queried_with(): void
     {
         // The duplicate-account half of the defect: this check returning false
         // for a differing-case address is what let a second account through.
-        $email = 'Lookup' . Str::random(6) . '@Example.com';
+        $email = 'Lookup'.Str::random(6).'@Example.com';
         User::factory()->create(['email' => $email]);
 
-        $repository = app(\App\Repositories\UserRepository::class);
+        $repository = app(UserRepository::class);
 
         self::assertTrue($repository->isEmailExists($email));
         self::assertTrue($repository->isEmailExists(Str::lower($email)));
@@ -68,23 +70,23 @@ class IdentityCaseFeatureTest extends TestCase
     }
 
     #[Test]
-    public function anExistingUsernameIsFoundRegardlessOfTheCaseQueriedWith(): void
+    public function an_existing_username_is_found_regardless_of_the_case_queried_with(): void
     {
-        $username = 'LookupUser' . Str::random(6);
+        $username = 'LookupUser'.Str::random(6);
         User::factory()->create(['username' => $username]);
 
-        $repository = app(\App\Repositories\UserRepository::class);
+        $repository = app(UserRepository::class);
 
         self::assertTrue($repository->isUsernameExists($username));
         self::assertTrue($repository->isUsernameExists(Str::upper($username)));
     }
 
     #[Test]
-    public function signInSucceedsWhenTheEmailCaseDiffersFromRegistration(): void
+    public function sign_in_succeeds_when_the_email_case_differs_from_registration(): void
     {
         // The headline symptom: a correct password rejected because the user
         // capitalised their own address differently than at sign-up.
-        $email = 'SignIn' . Str::random(6) . '@Example.com';
+        $email = 'SignIn'.Str::random(6).'@Example.com';
         User::factory()->create([
             'email' => $email,
             'password' => 'password',
@@ -97,62 +99,62 @@ class IdentityCaseFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aUserCanReSubmitTheirOwnEmailInADifferentCase(): void
+    public function a_user_can_re_submit_their_own_email_in_a_different_case(): void
     {
         // Regression: the update paths compared RAW input against the CANONICAL
         // stored value, so submitting your own address in different case failed
         // the equality check, then matched your own row in the existence check,
         // and returned "Failed to update email" for an address you already own.
         Notification::fake();
-        $email = 'Self' . Str::random(6) . '@Example.com';
+        $email = 'Self'.Str::random(6).'@Example.com';
         $user = User::factory()->create(['email' => $email, 'email_verified_at' => now()]);
         Passport::actingAs($user);
 
         $this->putJson('/api/users/auth/email', ['email' => Str::upper($email), 'currentPassword' => 'password'])
             ->assertOk()
-            ->assertJson(['email' => Str::lower($email), 'pendingEmail' => null]);
+            ->assertJson(['data' => ['email' => Str::lower($email), 'pendingEmail' => null]]);
 
         Notification::assertNothingSent();
     }
 
     #[Test]
-    public function aUserCanReSubmitTheirOwnUsernameInADifferentCase(): void
+    public function a_user_can_re_submit_their_own_username_in_a_different_case(): void
     {
-        $username = 'SelfUser' . Str::random(6);
+        $username = 'SelfUser'.Str::random(6);
         $user = User::factory()->create(['username' => $username]);
 
-        $repository = app(\App\Repositories\UserRepository::class);
-        $result = $repository->updateUsername($user->id, Str::upper($username));
+        $repository = app(UserRepository::class);
+        $result = $repository->updateUsername($user, Str::upper($username));
 
         self::assertNotNull($result);
         self::assertSame(Str::lower($username), $result->username);
     }
 
     #[Test]
-    public function aUsernameAlreadyOwnedByAnotherUserIsStillRejected(): void
+    public function a_username_already_owned_by_another_user_is_still_rejected(): void
     {
         // The guard above must not weaken the uniqueness check for OTHER users.
-        $taken = 'Taken' . Str::random(6);
+        $taken = 'Taken'.Str::random(6);
         User::factory()->create(['username' => $taken]);
         $other = User::factory()->create();
 
-        $repository = app(\App\Repositories\UserRepository::class);
+        $repository = app(UserRepository::class);
 
-        self::assertNull($repository->updateUsername($other->id, Str::upper($taken)));
+        self::assertNull($repository->updateUsername($other, Str::upper($taken)));
     }
 
     #[Test]
-    public function userSearchIsCaseInsensitiveOnPostgres(): void
+    public function user_search_is_case_insensitive_on_postgres(): void
     {
         // The other half of the same engine change, via DatabaseUtil's ILIKE.
         // DatabaseUtilTest only asserts the operator STRING; this proves the
         // query actually matches.
         $this->actingAsSystemAdmin();
-        $marker = 'Zeta' . Str::random(8);
+        $marker = 'Zeta'.Str::random(8);
         User::factory()->create(['last_name' => $marker]);
 
         $response = $this
-            ->getJson('/api/users?search=' . Str::lower($marker))
+            ->getJson('/api/users?search='.Str::lower($marker))
             ->assertOk();
 
         self::assertNotEmpty(
@@ -162,15 +164,15 @@ class IdentityCaseFeatureTest extends TestCase
     }
 
     #[Test]
-    public function searchTreatsUnderscoreAsALiteralNotAWildcard(): void
+    public function search_treats_underscore_as_a_literal_not_a_wildcard(): void
     {
         // Unescaped, `_` matches any single character — so "no results" silently
         // became "every row".
         $this->actingAsSystemAdmin();
-        User::factory()->create(['last_name' => 'Alpha' . Str::random(6)]);
+        User::factory()->create(['last_name' => 'Alpha'.Str::random(6)]);
 
         $response = $this
-            ->getJson('/api/users?search=' . urlencode('_'))
+            ->getJson('/api/users?search='.urlencode('_'))
             ->assertOk();
 
         self::assertEmpty(
@@ -178,5 +180,4 @@ class IdentityCaseFeatureTest extends TestCase
             'A bare underscore must be matched literally, not as a single-character wildcard.'
         );
     }
-
 }

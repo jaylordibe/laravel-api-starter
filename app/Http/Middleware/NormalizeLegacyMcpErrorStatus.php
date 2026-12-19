@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -30,7 +32,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class NormalizeLegacyMcpErrorStatus
 {
-
     /**
      * JSON-RPC error codes answered in-band (HTTP 200) for 2025-era requests.
      *
@@ -41,16 +42,13 @@ class NormalizeLegacyMcpErrorStatus
     /**
      * Handle an incoming request.
      *
-     * @param Request $request
-     * @param Closure(Request): (Response) $next
-     *
-     * @return Response
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
 
-        if ($response->getStatusCode() < 400 || !$this->isLegacyRequest($request)) {
+        if ($response->getStatusCode() < 400 || ! $this->isLegacyRequest($request)) {
             return $response;
         }
 
@@ -69,16 +67,12 @@ class NormalizeLegacyMcpErrorStatus
      * (JsonRpcRequest::isLegacy) so this middleware and the server can never disagree about the era.
      * A body that is not a single JSON-RPC request has no envelope and counts as legacy; its errors
      * (-32700, -32600) are not rewritten anyway.
-     *
-     * @param Request $request
-     *
-     * @return bool
      */
     private function isLegacyRequest(Request $request): bool
     {
         $body = json_decode((string) $request->getContent(), true);
 
-        if (!is_array($body) || !is_string($body['method'] ?? null)) {
+        if (! is_array($body) || ! is_string($body['method'] ?? null)) {
             return true;
         }
 
@@ -90,5 +84,4 @@ class NormalizeLegacyMcpErrorStatus
 
         return $message->isLegacy();
     }
-
 }

@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Mcp\Servers\ApiServer;
-use App\Models\User;
 use App\Mcp\Tools\EchoTool;
 use App\Mcp\Tools\GetServerInfoTool;
 use App\Mcp\Tools\PingTool;
+use App\Models\User;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
@@ -29,34 +31,25 @@ use Tests\TestCase;
  */
 class McpFeatureTest extends TestCase
 {
-
     use SignsInMcpClients;
 
     /**
      * The endpoint.
-     *
-     * @var string
      */
     private string $endpoint = '/api/mcp';
 
     /**
      * An MCP access token for a signed-in user, obtained per test.
-     *
-     * @var string
      */
     private string $n8nToken;
 
     /**
      * The one browser origin allowed in these tests.
-     *
-     * @var string
      */
     private string $allowedOrigin = 'https://allowed.example.com';
 
     /**
      * Sign a client in for a fresh user and allow one browser origin.
-     *
-     * @return void
      */
     protected function setUp(): void
     {
@@ -69,10 +62,8 @@ class McpFeatureTest extends TestCase
     /**
      * POST a JSON-RPC message to the endpoint.
      *
-     * @param array<string, mixed> $message
-     * @param array<string, string> $headers
-     *
-     * @return TestResponse
+     * @param  array<string, mixed>  $message
+     * @param  array<string, string>  $headers
      */
     private function rpc(array $message, array $headers = []): TestResponse
     {
@@ -85,17 +76,13 @@ class McpFeatureTest extends TestCase
     /**
      * POST a JSON-RPC message as the n8n client, speaking the 2025 protocol.
      *
-     * @param string $method
-     * @param array<string, mixed> $params
-     * @param int $id
-     *
-     * @return TestResponse
+     * @param  array<string, mixed>  $params
      */
     private function legacyCall(string $method, array $params = [], int $id = 1): TestResponse
     {
         return $this->rpc(
             ['jsonrpc' => '2.0', 'id' => $id, 'method' => $method, 'params' => $params],
-            ['Authorization' => 'Bearer ' . $this->n8nToken, 'MCP-Protocol-Version' => '2025-06-18']
+            ['Authorization' => 'Bearer '.$this->n8nToken, 'MCP-Protocol-Version' => '2025-06-18']
         );
     }
 
@@ -119,9 +106,9 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function initializesA2025EraSessionAndIdentifiesTheServer(): void
+    public function initializes_a2025_era_session_and_identifies_the_server(): void
     {
-        $response = $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer ' . $this->n8nToken]);
+        $response = $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer '.$this->n8nToken]);
 
         $response->assertOk()
             ->assertJsonPath('result.protocolVersion', '2025-06-18')
@@ -131,7 +118,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function answers2026EraDiscovery(): void
+    public function answers2026_era_discovery(): void
     {
         $response = $this->rpc([
             'jsonrpc' => '2.0',
@@ -145,7 +132,7 @@ class McpFeatureTest extends TestCase
                 ],
             ],
         ], [
-            'Authorization' => 'Bearer ' . $this->n8nToken,
+            'Authorization' => 'Bearer '.$this->n8nToken,
             'MCP-Protocol-Version' => '2026-07-28',
             'Mcp-Method' => 'server/discover',
         ]);
@@ -160,7 +147,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function callsAToolOverThe2026EraProtocol(): void
+    public function calls_a_tool_over_the2026_era_protocol(): void
     {
         $response = $this->rpc([
             'jsonrpc' => '2.0',
@@ -176,7 +163,7 @@ class McpFeatureTest extends TestCase
                 ],
             ],
         ], [
-            'Authorization' => 'Bearer ' . $this->n8nToken,
+            'Authorization' => 'Bearer '.$this->n8nToken,
             'MCP-Protocol-Version' => '2026-07-28',
             'Mcp-Method' => 'tools/call',
             'Mcp-Name' => 'echo',
@@ -188,7 +175,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function discoversExactlyTheFourToolsInAStableOrderWithSchemas(): void
+    public function discovers_exactly_the_four_tools_in_a_stable_order_with_schemas(): void
     {
         $response = $this->legacyCall('tools/list')->assertOk();
 
@@ -210,7 +197,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function pingAnswersPongOverHttp(): void
+    public function ping_answers_pong_over_http(): void
     {
         $this->legacyCall('tools/call', ['name' => 'ping', 'arguments' => (object) []])
             ->assertOk()
@@ -219,9 +206,9 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function echoReturnsItsMessageUnchangedOverHttp(): void
+    public function echo_returns_its_message_unchanged_over_http(): void
     {
-        $message = "  Hello MCP — ünïcødé ✓  ";
+        $message = '  Hello MCP — ünïcødé ✓  ';
 
         $this->legacyCall('tools/call', ['name' => 'echo', 'arguments' => ['message' => $message]])
             ->assertOk()
@@ -230,7 +217,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function getServerInfoIdentifiesTheApplicationAndNothingElse(): void
+    public function get_server_info_identifies_the_application_and_nothing_else(): void
     {
         $this->legacyCall('tools/call', ['name' => 'get_server_info', 'arguments' => (object) []])
             ->assertOk()
@@ -244,7 +231,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function toolsBehaveThroughTheMcpTestingApi(): void
+    public function tools_behave_through_the_mcp_testing_api(): void
     {
         ApiServer::tool(PingTool::class)
             ->assertOk()
@@ -281,11 +268,11 @@ class McpFeatureTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $arguments
+     * @param  array<string, mixed>  $arguments
      */
     #[Test]
     #[DataProvider('invalidEchoArguments')]
-    public function echoRejectsInvalidArgumentsAsAToolError(array $arguments): void
+    public function echo_rejects_invalid_arguments_as_a_tool_error(array $arguments): void
     {
         $response = $this->legacyCall('tools/call', ['name' => 'echo', 'arguments' => (object) $arguments])->assertOk();
 
@@ -295,7 +282,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function echoIgnoresAnArgumentItsOpenSchemaAllows(): void
+    public function echo_ignores_an_argument_its_open_schema_allows(): void
     {
         // The advertised inputSchema does not close the object (laravel/mcp offers no hook for
         // `additionalProperties: false`), so a schema-valid extra argument must not fail the call.
@@ -306,7 +293,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function echoAcceptsAMessageOfExactlyTheMaximumLength(): void
+    public function echo_accepts_a_message_of_exactly_the_maximum_length(): void
     {
         $message = str_repeat('x', EchoTool::MESSAGE_MAX_LENGTH);
 
@@ -316,7 +303,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function answersAnUnknownToolWithAProtocolError(): void
+    public function answers_an_unknown_tool_with_a_protocol_error(): void
     {
         // HTTP 200: a 2025-era client (the TS SDK v1 that n8n uses) treats any non-2xx as a transport
         // failure and never reads the JSON-RPC error inside it.
@@ -326,7 +313,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function answersAnUnknownMethodWithMethodNotFound(): void
+    public function answers_an_unknown_method_with_method_not_found(): void
     {
         $this->legacyCall('tools/destroy', [], 7)
             ->assertOk()
@@ -335,7 +322,7 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function keepsThe2026EraStatusForAnUnknownMethod(): void
+    public function keeps_the2026_era_status_for_an_unknown_method(): void
     {
         $this->rpc([
             'jsonrpc' => '2.0',
@@ -349,14 +336,14 @@ class McpFeatureTest extends TestCase
                 ],
             ],
         ], [
-            'Authorization' => 'Bearer ' . $this->n8nToken,
+            'Authorization' => 'Bearer '.$this->n8nToken,
             'MCP-Protocol-Version' => '2026-07-28',
             'Mcp-Method' => 'tools/destroy',
         ])->assertNotFound()->assertJsonPath('error.code', -32601);
     }
 
     #[Test]
-    public function treatsAnEnvelopeWithOnlyClientCapabilitiesAs2026Era(): void
+    public function treats_an_envelope_with_only_client_capabilities_as2026_era(): void
     {
         // laravel/mcp's own era rule (JsonRpcRequest::isLegacy): either envelope key makes it 2026-era,
         // so its 400 for the missing protocolVersion must not be rewritten to 200.
@@ -366,28 +353,28 @@ class McpFeatureTest extends TestCase
             'method' => 'tools/list',
             'params' => ['_meta' => ['io.modelcontextprotocol/clientCapabilities' => (object) []]],
         ], [
-            'Authorization' => 'Bearer ' . $this->n8nToken,
+            'Authorization' => 'Bearer '.$this->n8nToken,
             'MCP-Protocol-Version' => '2026-07-28',
             'Mcp-Method' => 'tools/list',
         ])->assertStatus(400)->assertJsonPath('error.code', -32602);
     }
 
     #[Test]
-    public function keepsThe400ForAnUnsupportedLegacyProtocolVersionHeader(): void
+    public function keeps_the400_for_an_unsupported_legacy_protocol_version_header(): void
     {
         $this->rpc(
             ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list', 'params' => (object) []],
-            ['Authorization' => 'Bearer ' . $this->n8nToken, 'MCP-Protocol-Version' => '2024-11-05']
+            ['Authorization' => 'Bearer '.$this->n8nToken, 'MCP-Protocol-Version' => '2024-11-05']
         )->assertStatus(400);
     }
 
     #[Test]
-    public function answersMalformedJsonWithAJsonRpcParseError(): void
+    public function answers_malformed_json_with_a_json_rpc_parse_error(): void
     {
         $response = $this->call('POST', $this->endpoint, [], [], [], [
             'CONTENT_TYPE' => 'application/json',
             'HTTP_ACCEPT' => 'application/json, text/event-stream',
-            'HTTP_AUTHORIZATION' => 'Bearer ' . $this->n8nToken,
+            'HTTP_AUTHORIZATION' => 'Bearer '.$this->n8nToken,
         ], '{"jsonrpc": "2.0", ');
 
         $response->assertStatus(400);
@@ -396,23 +383,23 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function acceptsEachSignedInClientWithItsOwnToken(): void
+    public function accepts_each_signed_in_client_with_its_own_token(): void
     {
         $secondToken = $this->signInMcpClient(User::factory()->create()->email)['access_token'];
 
-        $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer ' . $secondToken])
+        $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer '.$secondToken])
             ->assertOk()
             ->assertJsonPath('result.serverInfo.name', config('app.name'));
     }
 
     #[Test]
-    public function refusesARequestWithoutAToken(): void
+    public function refuses_a_request_without_a_token(): void
     {
         $response = $this->rpc($this->initializeMessage())->assertUnauthorized();
 
         // Where to sign in (RFC 9728 §5.1): what starts a client's OAuth flow.
         self::assertSame(
-            'Bearer realm="mcp", resource_metadata="' . url('/.well-known/oauth-protected-resource/api/mcp') . '"',
+            'Bearer realm="mcp", resource_metadata="'.url('/.well-known/oauth-protected-resource/api/mcp').'"',
             $response->headers->get('WWW-Authenticate')
         );
     }
@@ -425,39 +412,39 @@ class McpFeatureTest extends TestCase
     public static function invalidAuthorizationHeaders(): array
     {
         return [
-            'an unknown token' => ['Bearer ' . bin2hex(random_bytes(32))],
-            'a non-Bearer scheme' => ['Basic ' . base64_encode('n8n:secret')],
+            'an unknown token' => ['Bearer '.bin2hex(random_bytes(32))],
+            'a non-Bearer scheme' => ['Basic '.base64_encode('n8n:secret')],
             'an empty bearer' => ['Bearer '],
         ];
     }
 
     #[Test]
     #[DataProvider('invalidAuthorizationHeaders')]
-    public function refusesAnInvalidCredential(string $authorization): void
+    public function refuses_an_invalid_credential(string $authorization): void
     {
         $this->rpc($this->initializeMessage(), ['Authorization' => $authorization])->assertUnauthorized();
     }
 
     #[Test]
-    public function refusesATruncatedToken(): void
+    public function refuses_a_truncated_token(): void
     {
-        $response = $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer ' . substr($this->n8nToken, 0, -1)]);
+        $response = $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer '.substr($this->n8nToken, 0, -1)]);
 
         $response->assertUnauthorized();
         self::assertStringContainsString('resource_metadata=', (string) $response->headers->get('WWW-Authenticate'));
     }
 
     #[Test]
-    public function refusesAPassportUserToken(): void
+    public function refuses_a_passport_user_token(): void
     {
         $userToken = $this->loginSystemAdminUser();
         $this->forgetAuthenticatedUsers();
 
-        $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer ' . $userToken])->assertUnauthorized();
+        $this->rpc($this->initializeMessage(), ['Authorization' => 'Bearer '.$userToken])->assertUnauthorized();
     }
 
     #[Test]
-    public function refusesAToolCallWithoutATokenBeforeExecutingIt(): void
+    public function refuses_a_tool_call_without_a_token_before_executing_it(): void
     {
         $response = $this->rpc(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call', 'params' => ['name' => 'ping', 'arguments' => (object) []]]);
 
@@ -466,37 +453,46 @@ class McpFeatureTest extends TestCase
     }
 
     #[Test]
-    public function refusesEveryMethodWithoutAToken(): void
+    public function refuses_every_method_without_a_token(): void
     {
         $this->get($this->endpoint)->assertUnauthorized();
         $this->delete($this->endpoint)->assertUnauthorized();
     }
 
     #[Test]
-    public function refusesABrowserOriginThatIsNotAllowedEvenWithAValidToken(): void
+    public function refuses_a_browser_origin_that_is_not_allowed_even_with_a_valid_token(): void
     {
         $this->rpc($this->initializeMessage(), [
-            'Authorization' => 'Bearer ' . $this->n8nToken,
+            'Authorization' => 'Bearer '.$this->n8nToken,
             'Origin' => 'https://evil.example.com',
         ])->assertForbidden();
     }
 
     #[Test]
-    public function servesAnAllowedBrowserOrigin(): void
+    public function refuses_a_localhost_origin_that_is_not_allowed(): void
+    {
+        // laravel/mcp's own origin check always lets localhost through; this application's does not.
+        $this->rpc($this->initializeMessage(), [
+            'Authorization' => 'Bearer '.$this->n8nToken,
+            'Origin' => 'http://localhost:6274',
+        ])->assertForbidden();
+    }
+
+    #[Test]
+    public function serves_an_allowed_browser_origin(): void
     {
         $this->rpc($this->initializeMessage(), [
-            'Authorization' => 'Bearer ' . $this->n8nToken,
+            'Authorization' => 'Bearer '.$this->n8nToken,
             'Origin' => $this->allowedOrigin,
         ])->assertOk();
     }
 
     #[Test]
-    public function leavesTheRestApiUnaffected(): void
+    public function leaves_the_rest_api_unaffected(): void
     {
         $this->get('/up')->assertOk();
-        $this->withHeaders(['Authorization' => 'Bearer ' . $this->n8nToken])
+        $this->withHeaders(['Authorization' => 'Bearer '.$this->n8nToken])
             ->getJson('/api/users/auth')
             ->assertUnauthorized();
     }
-
 }

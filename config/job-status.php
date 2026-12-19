@@ -1,7 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
+use Imtigger\LaravelJobStatus\EventManagers\DefaultEventManager;
+use Imtigger\LaravelJobStatus\JobStatus;
+
 return [
-    'model' => \Imtigger\LaravelJobStatus\JobStatus::class,
-    'event_manager' => \Imtigger\LaravelJobStatus\EventManagers\DefaultEventManager::class,
-    'database_connection' => null
+    'model' => JobStatus::class,
+    'event_manager' => DefaultEventManager::class,
+    'database_connection' => null,
 ];

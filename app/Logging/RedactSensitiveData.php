@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Logging;
 
 use Illuminate\Log\Logger;
@@ -26,7 +28,6 @@ use Throwable;
  */
 class RedactSensitiveData
 {
-
     /**
      * Placeholder written in place of a redacted value.
      *
@@ -87,21 +88,17 @@ class RedactSensitiveData
      */
     private const array SENSITIVE_PATTERNS = [
         // Authorization headers: "Bearer eyJ...", "Basic dXNlcjpwYXNz".
-        '/\b(Bearer|Basic|Token)\s+[A-Za-z0-9\-._~+\/=]{8,}/i' => '$1 ' . self::PLACEHOLDER,
+        '/\b(Bearer|Basic|Token)\s+[A-Za-z0-9\-._~+\/=]{8,}/i' => '$1 '.self::PLACEHOLDER,
         // Credentials embedded in a URL or DSN: scheme://user:secret@host.
-        '/([a-z][a-z0-9+.\-]*:\/\/[^\/\s:@]+):[^@\s\/]+@/i' => '$1:' . self::PLACEHOLDER . '@',
+        '/([a-z][a-z0-9+.\-]*:\/\/[^\/\s:@]+):[^@\s\/]+@/i' => '$1:'.self::PLACEHOLDER.'@',
         // Query-string secrets, which is how a signed URL leaks.
-        '/([?&](?:signature|sig|token|access_token|key|api_key|x-amz-signature|x-goog-signature)=)[^&\s"\']+/i' => '$1' . self::PLACEHOLDER,
+        '/([?&](?:signature|sig|token|access_token|key|api_key|x-amz-signature|x-goog-signature)=)[^&\s"\']+/i' => '$1'.self::PLACEHOLDER,
         // PEM private key blocks (Passport keys, service-account keys).
         '/-----BEGIN[A-Z ]*PRIVATE KEY-----.*?-----END[A-Z ]*PRIVATE KEY-----/s' => self::PLACEHOLDER,
     ];
 
     /**
      * Customize the given logger instance.
-     *
-     * @param Logger $logger
-     *
-     * @return void
      */
     public function __invoke(Logger $logger): void
     {
@@ -110,10 +107,6 @@ class RedactSensitiveData
 
     /**
      * Redact a single log record.
-     *
-     * @param LogRecord $record
-     *
-     * @return LogRecord
      */
     private function redact(LogRecord $record): LogRecord
     {
@@ -127,8 +120,7 @@ class RedactSensitiveData
     /**
      * Redact an array of context/extra values, recursing into nested arrays.
      *
-     * @param array<array-key, mixed> $values
-     *
+     * @param  array<array-key, mixed>  $values
      * @return array<array-key, mixed>
      */
     private function scrubArray(array $values): array
@@ -138,6 +130,7 @@ class RedactSensitiveData
         foreach ($values as $key => $value) {
             if (is_string($key) && $this->isSensitiveKey($key)) {
                 $scrubbed[$key] = self::PLACEHOLDER;
+
                 continue;
             }
 
@@ -164,10 +157,6 @@ class RedactSensitiveData
 
     /**
      * Redact secret-shaped substrings from a single string.
-     *
-     * @param string $value
-     *
-     * @return string
      */
     private function scrubString(string $value): string
     {
@@ -180,7 +169,7 @@ class RedactSensitiveData
             $replaced = preg_replace($pattern, $replacement, $value);
 
             if ($replaced === null) {
-                return self::PLACEHOLDER . ' (redaction failed)';
+                return self::PLACEHOLDER.' (redaction failed)';
             }
 
             $value = $replaced;
@@ -193,9 +182,7 @@ class RedactSensitiveData
      * Reduce a Throwable to a scrubbed array, preserving the parts that make a
      * log entry useful and scrubbing the one part that carries secrets.
      *
-     * @param Throwable $throwable
-     * @param int $depth - guards a pathological getPrevious() chain
-     *
+     * @param  int  $depth  - guards a pathological getPrevious() chain
      * @return array<string, mixed>
      */
     private function scrubThrowable(Throwable $throwable, int $depth = 0): array
@@ -220,10 +207,6 @@ class RedactSensitiveData
     /**
      * Best-effort string form of a non-Throwable object, so it can be scrubbed
      * rather than passed through.
-     *
-     * @param object $value
-     *
-     * @return string
      */
     private function stringifyObject(object $value): string
     {
@@ -236,10 +219,6 @@ class RedactSensitiveData
 
     /**
      * Determine whether a context key names a secret.
-     *
-     * @param string $key
-     *
-     * @return bool
      */
     private function isSensitiveKey(string $key): bool
     {
@@ -257,5 +236,4 @@ class RedactSensitiveData
 
         return false;
     }
-
 }

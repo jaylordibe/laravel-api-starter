@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\EchoTool;
@@ -19,7 +21,6 @@ use Laravel\Mcp\Server\Attributes\Instructions;
 #[Instructions('Connectivity and identity tools for this API. All tools are read-only and safe to call repeatedly.')]
 class ApiServer extends Server
 {
-
     /**
      * The MCP server's release version, reported in the handshake and by `get_server_info`.
      *
@@ -55,13 +56,10 @@ class ApiServer extends Server
 
     /**
      * Identify the server as this application.
-     *
-     * @return void
      */
     protected function boot(): void
     {
         $this->name = (string) config('app.name');
         $this->version = self::VERSION;
     }
-
 }

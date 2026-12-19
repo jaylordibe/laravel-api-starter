@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Data;
 
 use Illuminate\Support\Carbon;
@@ -7,7 +9,6 @@ use Spatie\LaravelData\Data;
 
 class BaseData extends Data
 {
-
     public function __construct(
         public ?int $id = null,
         public ?Carbon $createdAt = null,
@@ -18,8 +19,6 @@ class BaseData extends Data
         public ?int $deletedBy = null,
         public ?UserData $authUser = null,
         public ?MetaData $meta = null
-    )
-    {
-    }
+    ) {}
 
 }

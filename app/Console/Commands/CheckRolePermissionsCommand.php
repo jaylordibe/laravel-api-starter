@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Enums\UserPermission;
@@ -10,7 +12,6 @@ use Spatie\Permission\Models\Role;
 
 class CheckRolePermissionsCommand extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -31,8 +32,6 @@ class CheckRolePermissionsCommand extends Command
      * Read-only. Run it after the permission sync on every deploy (DEPLOYMENT.md): a permission missing from
      * the database silently denies everyone who should have it — the gate throws, or answers 403 —
      * and nothing else would say so until someone reports it.
-     *
-     * @return int
      */
     public function handle(): int
     {
@@ -56,6 +55,7 @@ class CheckRolePermissionsCommand extends Command
 
             if (empty($role)) {
                 $problems[] = "Role {$userRole->value} is missing from the database.";
+
                 continue;
             }
 
@@ -72,7 +72,7 @@ class CheckRolePermissionsCommand extends Command
             }
         }
 
-        if (!empty($problems)) {
+        if (! empty($problems)) {
             foreach ($problems as $problem) {
                 $this->error($problem);
             }
@@ -86,5 +86,4 @@ class CheckRolePermissionsCommand extends Command
 
         return self::SUCCESS;
     }
-
 }

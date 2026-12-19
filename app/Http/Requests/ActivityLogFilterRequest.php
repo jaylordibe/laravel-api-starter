@@ -1,16 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
-use App\Data\ActivityData;
 use App\Data\ActivityFilterData;
 use App\Enums\ActivityLogType;
-use App\Enums\AppPlatform;
 use Illuminate\Validation\Rule;
 
-class ActivityLogRequest extends BaseRequest
+class ActivityLogFilterRequest extends BaseRequest
 {
-
     /**
      * {@inheritDoc}
      */
@@ -24,50 +23,21 @@ class ActivityLogRequest extends BaseRequest
     /**
      * Get the validation rules that apply to the request.
      *
-     * @return array
+     * @return array<string, array<int, mixed>>
      */
     public function rules(): array
     {
         return [
-            'logName' => ['required', 'string', Rule::enum(ActivityLogType::class)],
-            'description' => ['required', 'string'],
-            'properties' => ['required'],
-            'properties.platform' => ['required', 'string', Rule::enum(AppPlatform::class)]
+            'id' => ['nullable', 'integer'],
+            'userId' => ['nullable', 'integer'],
+            'type' => ['nullable', 'string', Rule::enum(ActivityLogType::class)],
+            'startDate' => ['nullable', 'date'],
+            'endDate' => ['nullable', 'date'],
         ];
     }
 
     /**
-     * Get the error messages for the defined validation rules.
-     *
-     * @return array
-     */
-    public function messages(): array
-    {
-        return [];
-    }
-
-    /**
-     * Transform request to data object.
-     *
-     * @return ActivityData
-     */
-    public function toData(): ActivityData
-    {
-        return new ActivityData(
-            userId: $this->getAuthUserData()->id,
-            logName: $this->string('logName'),
-            description: $this->string('description'),
-            properties: $this->array('properties'),
-            id: $this->route('activityId'),
-            authUser: $this->getAuthUserData(),
-            meta: $this->getMetaData()
-        );
-    }
-
-    /**
      * Transform request to filter data object.
-     *
-     * @return ActivityFilterData
      */
     public function toFilterData(): ActivityFilterData
     {
@@ -76,7 +46,7 @@ class ActivityLogRequest extends BaseRequest
 
         return new ActivityFilterData(
             userId: $requestedUserId > 0 ? $requestedUserId : $this->getAuthUserData()->id,
-            type: $this->string('type'),
+            type: $this->string('type')->toString(),
             startDate: $this->validDate('startDate'),
             endDate: $this->validDate('endDate'),
             id: $this->has('id') ? $this->integer('id') : null,
@@ -84,5 +54,4 @@ class ActivityLogRequest extends BaseRequest
             meta: $this->getMetaData()
         );
     }
-
 }

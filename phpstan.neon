@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    # Level 5 checks argument and return types, the class of error strict_types
+    # turns into a runtime TypeError. Raise it as the codebase's iterable and
+    # generic types are filled in; never add a baseline to make a level pass.
+    level: 5
+    paths:
+        - app
+        - bootstrap/app.php
+        - bootstrap/providers.php
+        - config
+        - database
+        - routes

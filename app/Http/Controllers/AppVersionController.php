@@ -1,131 +1,80 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Enums\AppPlatform;
 use App\Enums\UserPermission;
-use App\Exceptions\BadRequestException;
+use App\Http\Requests\AppVersionFilterRequest;
+use App\Http\Requests\CreateAppVersionRequest;
 use App\Http\Requests\GenericRequest;
-use App\Http\Requests\AppVersionRequest;
+use App\Http\Requests\GetLatestAppVersionRequest;
+use App\Http\Requests\UpdateAppVersionRequest;
 use App\Http\Resources\AppVersionResource;
 use App\Services\AppVersionService;
-use App\Utils\ResponseUtil;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
 
 class AppVersionController extends Controller
 {
-
     public function __construct(
         private readonly AppVersionService $appVersionService
-    )
-    {
-    }
+    ) {}
 
     /**
      * Create an app version.
-     *
-     * @param AppVersionRequest $request
-     *
-     * @return JsonResponse|JsonResource
-     * @throws BadRequestException
      */
-    public function create(AppVersionRequest $request): JsonResponse|JsonResource
+    public function create(CreateAppVersionRequest $request): JsonResponse
     {
-        Gate::authorize(UserPermission::CREATE_APP_VERSION);
-
-        $appVersion = $this->appVersionService->create($request->toData());
-
-        return ResponseUtil::resource(AppVersionResource::class, $appVersion);
+        return (new AppVersionResource($this->appVersionService->create($request->toData())))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     /**
      * Get paginated app versions.
-     *
-     * @param GenericRequest $request
-     *
-     * @return JsonResponse|JsonResource
      */
-    public function getPaginated(GenericRequest $request): JsonResponse|JsonResource
+    public function getPaginated(AppVersionFilterRequest $request): AnonymousResourceCollection
     {
-        $appVersionData = AppVersionRequest::createFrom($request)->toFilterData();
-        $appVersions = $this->appVersionService->getPaginated($appVersionData);
-
-        return ResponseUtil::resource(AppVersionResource::class, $appVersions);
+        return AppVersionResource::collection($this->appVersionService->getPaginated($request->toFilterData()));
     }
 
     /**
      * Get an app version by id.
-     *
-     * @param GenericRequest $request
-     * @param int $appVersionId
-     *
-     * @return JsonResponse|JsonResource
-     * @throws BadRequestException
      */
-    public function getById(GenericRequest $request, int $appVersionId): JsonResponse|JsonResource
+    public function getById(GenericRequest $request, int $appVersionId): AppVersionResource
     {
-        $appVersion = $this->appVersionService->getById($appVersionId, $request->getRelations());
-
-        return ResponseUtil::resource(AppVersionResource::class, $appVersion);
+        return new AppVersionResource($this->appVersionService->getById($appVersionId, $request->getRelations()));
     }
 
     /**
-     * Update app version.
-     *
-     * @param AppVersionRequest $request
-     * @param int $appVersionId
-     *
-     * @return JsonResponse|JsonResource
-     * @throws BadRequestException
+     * Update an app version.
      */
-    public function update(AppVersionRequest $request, int $appVersionId): JsonResponse|JsonResource
+    public function update(UpdateAppVersionRequest $request, int $appVersionId): AppVersionResource
     {
-        Gate::authorize(UserPermission::UPDATE_APP_VERSION);
-
-        $appVersion = $this->appVersionService->update($request->toData());
-
-        return ResponseUtil::resource(AppVersionResource::class, $appVersion);
+        return new AppVersionResource($this->appVersionService->update($appVersionId, $request->toData()));
     }
 
     /**
-     * Delete app version.
-     *
-     * @param GenericRequest $request
-     * @param int $appVersionId
-     *
-     * @return JsonResponse
-     * @throws BadRequestException
+     * Delete an app version.
      */
-    public function delete(GenericRequest $request, int $appVersionId): JsonResponse
+    public function delete(int $appVersionId): Response
     {
         Gate::authorize(UserPermission::DELETE_APP_VERSION);
 
         $this->appVersionService->delete($appVersionId);
 
-        return ResponseUtil::success('App version deleted successfully.');
+        return response()->noContent();
     }
 
     /**
-     * Get the latest app version.
-     *
-     * @param GenericRequest $request
-     *
-     * @return JsonResponse|JsonResource
+     * Get the latest app version for a platform; 404 when the platform has none yet.
      */
-    public function getLatest(GenericRequest $request): JsonResponse|JsonResource
+    public function getLatest(GetLatestAppVersionRequest $request): AppVersionResource
     {
-        $platform = $request->enum('platform', AppPlatform::class);
-
-        if (empty($platform)) {
-            return ResponseUtil::error('Platform is required.');
-        }
-
-        $appVersion = $this->appVersionService->getLatest($platform);
-
-        return ResponseUtil::resource(AppVersionResource::class, $appVersion);
+        return new AppVersionResource($this->appVersionService->getLatest($request->platform()));
     }
-
 }

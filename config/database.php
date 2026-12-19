@@ -1,6 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Support\Str;
+use Pdo\Mysql;
 
 /*
 |--------------------------------------------------------------------------
@@ -51,9 +54,19 @@ $redisConnection = static function (string|int $database): array {
          */
         'timeout' => (float) env('REDIS_TIMEOUT', 5),
         'read_timeout' => (float) env('REDIS_READ_TIMEOUT', 10),
+
+        /*
+         * Reconnect with jittered backoff on a dropped connection (Laravel's
+         * defaults), so a Redis failover is a brief retry rather than a failed
+         * request or job.
+         */
+        'max_retries' => env('REDIS_MAX_RETRIES', 3),
+        'backoff_algorithm' => env('REDIS_BACKOFF_ALGORITHM', 'decorrelated_jitter'),
+        'backoff_base' => env('REDIS_BACKOFF_BASE', 100),
+        'backoff_cap' => env('REDIS_BACKOFF_CAP', 1000),
     ];
 
-    if (!$tlsEnabled) {
+    if (! $tlsEnabled) {
         return $connection;
     }
 
@@ -80,6 +93,28 @@ $redisConnection = static function (string|int $database): array {
 
     return $connection;
 };
+
+/*
+|--------------------------------------------------------------------------
+| MySQL / MariaDB server-certificate verification
+|--------------------------------------------------------------------------
+|
+| Certificate verification is ON whenever a CA is configured, and there is
+| deliberately NO environment variable to turn it off. An encrypted connection
+| to an unverified peer stops a passive eavesdropper and does nothing at all
+| about an active one, which is the threat that TLS to a database over a shared
+| network exists to address. A "just for now" override is how that ends up
+| permanent. It applies to `mysql` and `mariadb` alike.
+|
+| The value is null when no CA is set, and array_filter() then drops it, so a
+| plaintext local connection is unaffected. The attribute only exists when
+| pdo_mysql is built against a client library that supports it, so it is added
+| only where defined, the same guard Laravel's own configuration uses.
+|
+*/
+$mysqlVerifyServerCertificate = defined(Mysql::class.'::ATTR_SSL_VERIFY_SERVER_CERT') ? [
+    Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_CA') ? true : null,
+] : [];
 
 return [
 
@@ -126,6 +161,7 @@ return [
             'busy_timeout' => null,
             'journal_mode' => null,
             'synchronous' => null,
+            'transaction_mode' => 'DEFERRED',
         ],
 
         /*
@@ -160,21 +196,7 @@ return [
                  * Path to a PEM bundle for the server's CA. Supplying it is what
                  * turns TLS on: with no CA there is nothing to verify against.
                  */
-                Pdo\Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-
-                /*
-                 * Certificate verification is ON whenever a CA is configured, and
-                 * there is deliberately NO environment variable to turn it off.
-                 * An encrypted connection to an unverified peer stops a passive
-                 * eavesdropper and does nothing at all about an active one, which
-                 * is the threat that TLS to a database over a shared network
-                 * exists to address. A "just for now" override is how that ends
-                 * up permanent.
-                 *
-                 * array_filter() drops the entry entirely when no CA is set, so a
-                 * plaintext local connection is unaffected.
-                 */
-                Pdo\Mysql::ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_CA') ? true : null,
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
 
                 /*
                  * Connection timeout in seconds. Without it, an unreachable
@@ -195,7 +217,7 @@ return [
                  * capacity arithmetic.
                  */
                 PDO::ATTR_PERSISTENT => filter_var(env('DB_PERSISTENT', false), FILTER_VALIDATE_BOOL) ?: null,
-            ], static fn (mixed $value): bool => $value !== null) : [],
+            ] + $mysqlVerifyServerCertificate, static fn (mixed $value): bool => $value !== null) : [],
         ],
 
         'mariadb' => [
@@ -214,8 +236,8 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Pdo\Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+            ] + $mysqlVerifyServerCertificate, static fn (mixed $value): bool => $value !== null) : [],
         ],
 
         /*
@@ -375,16 +397,17 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_database_'),
+            'prefix' => env('REDIS_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-database-'),
+            'persistent' => env('REDIS_PERSISTENT', false),
         ],
 
-        'default' => $redisConnection(env('REDIS_DB', '0')),
+        'default' => $redisConnection((string) env('REDIS_DB', '0')),
 
         /*
          * A separate logical database so `cache:clear` cannot wipe queued jobs,
          * Horizon's metadata or a lock somebody is holding.
          */
-        'cache' => $redisConnection(env('REDIS_CACHE_DB', '1')),
+        'cache' => $redisConnection((string) env('REDIS_CACHE_DB', '1')),
 
     ],
 

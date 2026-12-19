@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
+use App\Constants\DatabaseTableConstant;
+use App\Constants\UserConstant;
 use App\Enums\Gender;
 use App\Notifications\ResetPasswordNotification;
 use App\Notifications\VerifyEmailNotification;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
-use App\Constants\DatabaseTableConstant;
-use App\Constants\UserConstant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,6 +20,8 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Laravel\Passport\AccessToken;
+use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -25,6 +29,7 @@ use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Model properties
+ *
  * @property int $id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -59,9 +64,8 @@ use Spatie\Permission\Traits\HasRoles;
  *
  * @mixin Builder
  */
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements MustVerifyEmail, OAuthenticatable
 {
-
     use HasApiTokens, HasFactory, HasRoles, Notifiable, SoftDeletes;
 
     /**
@@ -74,14 +78,14 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * The attributes that are mass assignable.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $fillable = [];
 
     /**
      * The attributes that should be hidden for serialization.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $hidden = [
         'password',
@@ -101,17 +105,17 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'gender' => Gender::class,
             'birthdate' => 'datetime',
-            'pending_email_expires_at' => 'datetime'
+            'pending_email_expires_at' => 'datetime',
         ];
     }
 
     /**
      * The accessors to append to the model's array form.
      *
-     * @var array<int, string>
+     * @var list<string>
      */
     protected $appends = [
-        'full_name'
+        'full_name',
     ];
 
     protected static function boot(): void
@@ -120,18 +124,18 @@ class User extends Authenticatable implements MustVerifyEmail
 
         static::creating(function (self $model) {
             if (Auth::check()) {
-                if (!$model->isDirty('created_by')) {
+                if (! $model->isDirty('created_by')) {
                     $model->created_by = Auth::id();
                 }
 
-                if (!$model->isDirty('updated_by')) {
+                if (! $model->isDirty('updated_by')) {
                     $model->updated_by = Auth::id();
                 }
             }
         });
 
         static::updating(function (self $model) {
-            if (Auth::check() && !$model->isDirty('updated_by')) {
+            if (Auth::check() && ! $model->isDirty('updated_by')) {
                 $model->updated_by = Auth::id();
             }
         });
@@ -142,7 +146,7 @@ class User extends Authenticatable implements MustVerifyEmail
             $columns = UserConstant::CLEARED_PENDING_EMAIL;
 
             if (Auth::check()) {
-                $suffix = '_deleted_' . $model->getKey() . '_' . now()->format('YmdHis');
+                $suffix = '_deleted_'.$model->getKey().'_'.now()->format('YmdHis');
                 $columns['username'] = self::withDeletedSuffix($model->username, $suffix);
                 $columns['email'] = self::withDeletedSuffix($model->email, $suffix);
                 $columns['deleted_by'] = Auth::id();
@@ -158,15 +162,10 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Append the soft-delete suffix, shortening the value so the result fits the varchar(255) column. The id
      * in the suffix keeps the result unique however much is cut.
-     *
-     * @param string $value
-     * @param string $suffix
-     *
-     * @return string
      */
     private static function withDeletedSuffix(string $value, string $suffix): string
     {
-        return Str::substr($value, 0, 255 - Str::length($suffix)) . $suffix;
+        return Str::substr($value, 0, 255 - Str::length($suffix)).$suffix;
     }
 
     /**
@@ -181,13 +180,11 @@ class User extends Authenticatable implements MustVerifyEmail
      * free; on PostgreSQL it is not, so without this the same address registered
      * as `Jay@Example.com` and `jay@example.com` produces TWO accounts that the
      * unique index happily accepts, and a sign-in typed in the wrong case fails
-     * with "Invalid username or password".
+     * with "These credentials do not match our records."
      *
      * Normalising on write means the stored value is canonical, so the unique
      * index enforces real uniqueness. Callers must lower-case the value they look
      * up with — see UserRepository and AuthController.
-     *
-     * @return Attribute
      */
     protected function email(): Attribute
     {
@@ -198,8 +195,6 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Normalise the username to lower case on write, for the same reason as email.
-     *
-     * @return Attribute
      */
     protected function username(): Attribute
     {
@@ -210,8 +205,6 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Normalise the pending email to lower case on write, for the same reason as email.
-     *
-     * @return Attribute
      */
     protected function pendingEmail(): Attribute
     {
@@ -226,12 +219,12 @@ class User extends Authenticatable implements MustVerifyEmail
             get: function () {
                 $fullName = $this->first_name;
 
-                if (!empty($this->middle_name)) {
+                if (! empty($this->middle_name)) {
                     $middleNameInitial = strtoupper(Str::substr($this->middle_name, 0, 1));
                     $fullName .= " {$middleNameInitial}. ";
                 }
 
-                if (!empty($this->last_name)) {
+                if (! empty($this->last_name)) {
                     $fullName .= " {$this->last_name}";
                 }
 
@@ -241,25 +234,33 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
-     * Send the email verification notification (queued).
+     * The id of the access token this request was authenticated with, or null outside a bearer-token request.
      *
-     * @return void
+     * Read from the token's validated claims: `token()->id` would instead load the token row from the
+     * database on every call, and Passport::actingAs() tokens carry no id at all.
+     */
+    public function currentAccessTokenId(): ?string
+    {
+        $token = $this->token();
+
+        return $token instanceof AccessToken ? $token->oauth_access_token_id : null;
+    }
+
+    /**
+     * Send the email verification notification (queued).
      */
     public function sendEmailVerificationNotification(): void
     {
-        $this->notify(new VerifyEmailNotification());
+        $this->notify(new VerifyEmailNotification);
     }
 
     /**
      * Send the password reset notification (queued).
      *
-     * @param string $token
-     *
-     * @return void
+     * @param  string  $token
      */
     public function sendPasswordResetNotification($token): void
     {
         $this->notify(new ResetPasswordNotification($token));
     }
-
 }

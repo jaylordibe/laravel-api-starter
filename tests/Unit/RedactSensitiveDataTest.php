@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Logging\RedactSensitiveData;
@@ -8,8 +10,8 @@ use Monolog\Handler\TestHandler;
 use Monolog\Level;
 use Monolog\Logger as Monolog;
 use Monolog\LogRecord;
-use RuntimeException;
 use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -19,7 +21,6 @@ use Tests\TestCase;
  */
 class RedactSensitiveDataTest extends TestCase
 {
-
     private TestHandler $handler;
 
     private Monolog $monolog;
@@ -28,14 +29,14 @@ class RedactSensitiveDataTest extends TestCase
     {
         parent::setUp();
 
-        $this->handler = new TestHandler();
+        $this->handler = new TestHandler;
         $this->monolog = new Monolog('test', [$this->handler]);
 
-        (new RedactSensitiveData())(new Logger($this->monolog));
+        (new RedactSensitiveData)(new Logger($this->monolog));
     }
 
     #[Test]
-    public function itRedactsSensitiveContextKeys(): void
+    public function it_redacts_sensitive_context_keys(): void
     {
         $this->monolog->info('sign-in failed', [
             'email' => 'user@example.com',
@@ -55,7 +56,7 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itRedactsNestedContextKeys(): void
+    public function it_redacts_nested_context_keys(): void
     {
         // Exception context and serialized job payloads are nested, which is
         // where a top-level-only scrub quietly misses everything.
@@ -75,7 +76,7 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itRedactsBearerTokensInMessages(): void
+    public function it_redacts_bearer_tokens_in_messages(): void
     {
         $this->monolog->warning('rejected Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.payload.sig');
 
@@ -84,11 +85,11 @@ class RedactSensitiveDataTest extends TestCase
         self::assertStringNotContainsString('eyJhbGciOiJSUzI1NiJ9', $message);
         // The fact that a bearer token was present is retained — that is the
         // part a person debugging a 401 actually needs.
-        self::assertStringContainsString('Bearer ' . RedactSensitiveData::PLACEHOLDER, $message);
+        self::assertStringContainsString('Bearer '.RedactSensitiveData::PLACEHOLDER, $message);
     }
 
     #[Test]
-    public function itRedactsCredentialsEmbeddedInConnectionStrings(): void
+    public function it_redacts_credentials_embedded_in_connection_strings(): void
     {
         $this->monolog->error('could not connect to redis://default:s3cr3tpass@cache.internal:6379');
 
@@ -101,7 +102,7 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itRedactsSignedUrlQueryParameters(): void
+    public function it_redacts_signed_url_query_parameters(): void
     {
         // A signed URL is a bearer credential for one object. Logging one whole
         // hands read access to anyone with log access, for its whole lifetime.
@@ -114,11 +115,11 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itRedactsPemPrivateKeyBlocks(): void
+    public function it_redacts_pem_private_key_blocks(): void
     {
         $key = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n-----END RSA PRIVATE KEY-----";
 
-        $this->monolog->critical('passport key rejected: ' . $key);
+        $this->monolog->critical('passport key rejected: '.$key);
 
         $message = $this->firstRecord()->message;
 
@@ -127,7 +128,7 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itLeavesOrdinaryRecordsUntouched(): void
+    public function it_leaves_ordinary_records_untouched(): void
     {
         // A redactor that mangles normal logs is worse than none, because people
         // stop trusting what they read.
@@ -140,7 +141,7 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function everyChannelThatWritesSomewhereRedactsSecrets(): void
+    public function every_channel_that_writes_somewhere_redacts_secrets(): void
     {
         // The processor existing is not the same as it being wired up, and
         // asserting only `stderr` is how a MISPLACED tap survived: it had been
@@ -157,11 +158,11 @@ class RedactSensitiveDataTest extends TestCase
         $untapped = [];
 
         foreach (config('logging.channels') as $name => $channel) {
-            if (in_array($name, $exempt, true) || !isset($channel['driver'])) {
+            if (in_array($name, $exempt, true) || ! isset($channel['driver'])) {
                 continue;
             }
 
-            if (!in_array(RedactSensitiveData::class, $channel['tap'] ?? [], true)) {
+            if (! in_array(RedactSensitiveData::class, $channel['tap'] ?? [], true)) {
                 $untapped[] = $name;
             }
         }
@@ -169,12 +170,12 @@ class RedactSensitiveDataTest extends TestCase
         self::assertSame(
             [],
             $untapped,
-            'These log channels would write secrets unredacted: ' . implode(', ', $untapped)
+            'These log channels would write secrets unredacted: '.implode(', ', $untapped)
         );
     }
 
     #[Test]
-    public function noChannelHidesTheTapInsideHandlerOptions(): void
+    public function no_channel_hides_the_tap_inside_handler_options(): void
     {
         // The specific shape of the bug: a `tap` key inside `handler_with` looks
         // right in a diff and does nothing at runtime.
@@ -188,7 +189,7 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itRedactsSecretsInsideAThrowableInContext(): void
+    public function it_redacts_secrets_inside_a_throwable_in_context(): void
     {
         // THE most likely carrier of a secret, and the one the original
         // implementation missed: Laravel's exception handler always logs
@@ -209,7 +210,7 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itRedactsSecretsInAChainedPreviousException(): void
+    public function it_redacts_secrets_in_a_chained_previous_exception(): void
     {
         $root = new RuntimeException('Bearer eyJhbGciOiJSUzI1NiJ9.payload.sig');
         $wrapper = new RuntimeException('wrapping failure', 0, $root);
@@ -222,12 +223,12 @@ class RedactSensitiveDataTest extends TestCase
     }
 
     #[Test]
-    public function itDoesNotBlankTheRecordWhenAPatternFailsToExecute(): void
+    public function it_does_not_blank_the_record_when_a_pattern_fails_to_execute(): void
     {
         // preg_replace returns null past pcre.backtrack_limit. Casting that to
         // string wiped the whole line, so the redactor destroyed the very record
         // describing the request that triggered it.
-        $hostile = 'a://' . str_repeat('x', 200000);
+        $hostile = 'a://'.str_repeat('x', 200000);
 
         $this->monolog->warning($hostile);
 
@@ -236,9 +237,6 @@ class RedactSensitiveDataTest extends TestCase
         self::assertNotSame('', $message, 'A failed pattern must never blank the log line.');
     }
 
-    /**
-     * @return LogRecord
-     */
     private function firstRecord(): LogRecord
     {
         $records = $this->handler->getRecords();
@@ -247,5 +245,4 @@ class RedactSensitiveDataTest extends TestCase
 
         return $records[0];
     }
-
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use App\Utils\McpConfigUtil;
@@ -20,14 +22,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ValidateMcpClientRegistration
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -38,7 +34,7 @@ class ValidateMcpClientRegistration
             fn (mixed $uri): bool => is_string($uri) && McpConfigUtil::isPermittedRedirectUri($uri, $allowedOrigins)
         );
 
-        if (!$isPermitted) {
+        if (! $isPermitted) {
             return new JsonResponse([
                 'error' => 'invalid_redirect_uri',
                 'error_description' => 'Every redirect URI must be http://localhost (or 127.0.0.1, [::1]) or an https URL this server allows.',
@@ -47,5 +43,4 @@ class ValidateMcpClientRegistration
 
         return $next($request);
     }
-
 }

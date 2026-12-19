@@ -1,5 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
+use League\Flysystem\GoogleCloudStorage\UniformBucketLevelAccessVisibility;
+
 return [
 
     /*
@@ -76,10 +80,11 @@ return [
          */
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app'),
+            'root' => storage_path('app/private'),
             'serve' => filter_var(env('FILESYSTEM_LOCAL_SERVE', true), FILTER_VALIDATE_BOOL),
             'visibility' => 'private',
             'throw' => filter_var(env('FILESYSTEM_THROW', true), FILTER_VALIDATE_BOOL),
+            'report' => false,
         ],
 
         /*
@@ -88,9 +93,10 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => env('APP_URL').'/storage',
+            'url' => rtrim((string) env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => filter_var(env('FILESYSTEM_THROW', true), FILTER_VALIDATE_BOOL),
+            'report' => false,
         ],
 
         /*
@@ -114,6 +120,7 @@ return [
             'use_path_style_endpoint' => filter_var(env('AWS_USE_PATH_STYLE_ENDPOINT', false), FILTER_VALIDATE_BOOL),
             'visibility' => 'private',
             'throw' => filter_var(env('FILESYSTEM_THROW', true), FILTER_VALIDATE_BOOL),
+            'report' => false,
         ],
 
         /*
@@ -138,7 +145,7 @@ return [
             'api_endpoint' => env('GOOGLE_CLOUD_STORAGE_API_ENDPOINT'),
             'visibility' => 'private',
             'visibility_handler' => filter_var(env('GOOGLE_CLOUD_STORAGE_UNIFORM_BUCKET_LEVEL_ACCESS', true), FILTER_VALIDATE_BOOL)
-                ? \League\Flysystem\GoogleCloudStorage\UniformBucketLevelAccessVisibility::class
+                ? UniformBucketLevelAccessVisibility::class
                 : null,
             'throw' => filter_var(env('FILESYSTEM_THROW', true), FILTER_VALIDATE_BOOL),
         ],

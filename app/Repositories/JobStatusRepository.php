@@ -1,24 +1,22 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Imtigger\LaravelJobStatus\JobStatus;
 
 class JobStatusRepository
 {
-
     /**
-     * Find one of the given user's job statuses by id.
+     * Find one of the given user's job statuses, or fail with a 404. Another user's job status is
+     * indistinguishable from a missing one.
      *
-     * @param int $id
-     * @param int $userId
-     * @param array $columns
-     *
-     * @return JobStatus|null
+     * @throws ModelNotFoundException<JobStatus>
      */
-    public function findById(int $id, int $userId, array $columns = ['*']): ?JobStatus
+    public function findOrFail(int $id, int $userId): JobStatus
     {
-        return JobStatus::where('id', $id)->where('user_id', $userId)->first($columns);
+        return JobStatus::where('user_id', $userId)->findOrFail($id);
     }
-
 }

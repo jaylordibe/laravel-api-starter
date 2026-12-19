@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Enums\UserPermission;
+use App\Http\Requests\Create{{modelName}}Request;
+use App\Http\Requests\GenericRequest;
+use App\Http\Requests\Update{{modelName}}Request;
+use App\Http\Requests\{{modelName}}FilterRequest;
+use App\Http\Resources\{{modelName}}Resource;
+use App\Services\{{modelName}}Service;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Gate;
+
+class {{modelName}}Controller extends Controller
+{
+    public function __construct(
+        private readonly {{modelName}}Service ${{modelNameCamelCase}}Service
+    ) {}
+
+    /**
+     * Create {{modelNameSpaceCase}}.
+     */
+    public function create(Create{{modelName}}Request $request): JsonResponse
+    {
+        return (new {{modelName}}Resource($this->{{modelNameCamelCase}}Service->create($request->toData())))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
+    }
+
+    /**
+     * Get paginated {{modelNameSpaceCasePlural}}.
+     */
+    public function getPaginated({{modelName}}FilterRequest $request): AnonymousResourceCollection
+    {
+        return {{modelName}}Resource::collection($this->{{modelNameCamelCase}}Service->getPaginated($request->toFilterData()));
+    }
+
+    /**
+     * Get {{modelNameSpaceCase}} by id.
+     */
+    public function getById(GenericRequest $request, int ${{modelNameId}}): {{modelName}}Resource
+    {
+        return new {{modelName}}Resource($this->{{modelNameCamelCase}}Service->getById(${{modelNameId}}, $request->getRelations()));
+    }
+
+    /**
+     * Update {{modelNameSpaceCase}}.
+     */
+    public function update(Update{{modelName}}Request $request, int ${{modelNameId}}): {{modelName}}Resource
+    {
+        return new {{modelName}}Resource($this->{{modelNameCamelCase}}Service->update(${{modelNameId}}, $request->toData()));
+    }
+
+    /**
+     * Delete {{modelNameSpaceCase}}.
+     */
+    public function delete(int ${{modelNameId}}): Response
+    {
+        Gate::authorize(UserPermission::DELETE_{{modelNameUpperSnakeCase}});
+
+        $this->{{modelNameCamelCase}}Service->delete(${{modelNameId}});
+
+        return response()->noContent();
+    }
+}

@@ -1,12 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Data;
 
 use Spatie\LaravelData\Data;
 
 class MetaData extends Data
 {
-
     public function __construct(
         public ?array $headers = null, // The request headers
         public ?array $filters = null, // The request filters that will be used for filtering in the database
@@ -20,8 +21,6 @@ class MetaData extends Data
         public ?int $page = null, // The current requested page that will be used for pagination
         public ?int $perPage = null, // The current requested per page or limit that will be used for pagination
         public ?int $offset = null, // The current requested offset that will be used for pagination
-    )
-    {
-    }
+    ) {}
 
 }

@@ -64,7 +64,7 @@ PostgreSQL and Redis all run in containers, so none of them is needed on the hos
    ```
 
    ```json
-   {"success":true,"message":"Service is ready.","status":"ready","checks":{"database":true,"redis":true}}
+   {"message":"Service is ready.","status":"ready","checks":{"database":true,"redis":true}}
    ```
 
 > [!WARNING]
@@ -98,8 +98,9 @@ Running the production image instead of the local stack is covered in
 | `./start.sh` / `./stop.sh` | Start or stop the local stack, keeping its data |
 | `./test.sh` | The full test suite, in parallel |
 | `./test.sh <Filter> <path/to/Test.php>` | One test |
-| `./test-pipeline.sh` | CI's format check and test suite; keeps an existing `.env` and Passport keys |
-| `php artisan app:format` / `--check` | Format the code / check it without writing |
+| `./test-pipeline.sh` | CI's format check, static analysis and test suite; keeps an existing `.env` and Passport keys |
+| `vendor/bin/pint` / `--test` | Format the code (Laravel Pint) / check it without writing |
+| `vendor/bin/phpstan analyse` | Static analysis (Larastan, level 5) |
 | `php artisan app:generate-resource` | Scaffold a new CRUD resource in the standard pattern |
 | `php artisan app:check-config` | Validate the effective runtime configuration |
 | `php artisan migrate:status` | See which migrations have run |
@@ -188,8 +189,10 @@ can be caught.
 
 | Layer | What it refuses | Where |
 |---|---|---|
-| **Format** | Code that drifts from the house style | `php artisan app:format --check` in CI (never Pint) |
+| **Format** | Code that drifts from the house style, or a file without `strict_types` | `vendor/bin/pint --test` in CI |
+| **Static analysis** | Wrong argument and return types, before strict types throws on them at runtime | `vendor/bin/phpstan analyse` (Larastan, level 5, no baseline) in CI |
 | **Feature tests** | Behaviour that breaks under real conditions | In parallel against real PostgreSQL, one database per worker: auth, access control, ownership scoping, the list query envelope, email change, password reset, health |
+| **Generator** | A stub that generates code which fails our own gate | `.github/scripts/check-generated-resource.sh` in CI: generates a resource in a throwaway copy, then runs Pint, Larastan and its generated tests |
 | **Startup check** | Unsafe production configuration, before a request is served | `app:check-config` at container start: no `APP_KEY`, `APP_DEBUG` on, a database link without TLS, Redis TLS without peer verification, a `file` cache across replicas, a public upload disk, a Horizon timeout that would run jobs twice, missing Passport keys. See [`CheckConfigCommand`](app/Console/Commands/CheckConfigCommand.php) |
 | **Image checks** | An image that is unpinned, vulnerable or wired wrong | The base image is pinned by digest, Dependabot bumps it weekly, and OS packages are upgraded at build; the built image is scanned with Trivy, booted in each runtime mode, and its worker is shown to drain in-flight jobs on `SIGTERM`. See [`test.yml`](.github/workflows/test.yml) |
 | **Security gates** | Known-vulnerable dependencies and regressions | `composer audit` blocking on high and critical (an exception needs a reason and a review date, and the gate flags it once stale), a Trivy filesystem scan, and a weekly authenticated OWASP ZAP scan of every API operation. See [`security.yml`](.github/workflows/security.yml) and [`security-dast.yml`](.github/workflows/security-dast.yml) |
@@ -226,13 +229,15 @@ Every resource takes the same path, and `AppVersion` is the cleanest reference:
 
 ```text
 Route  →  Controller  →  Request  →  Service  →  Repository  →  Model
-          thin          validates,   all business  all database   extends
-                        builds Data  rules         access         BaseModel
+          thin          authorizes,  all business  all database   extends
+                        validates,   rules         access         BaseModel
+                        builds Data
        ←  Resource shapes the JSON
 ```
 
-Controllers never branch on a result: a service throws `BadRequestException` and
-every failure has the same `{"success": false, "message": …}` shape. The
+Controllers never branch on a result: a failure is Laravel's own exception, so a
+missing record is a 404, a rejected input a 422 with its fields in `errors`, and
+every error body has a `message`. The
 reasoning behind each layer is in
 [`docs/engineering-conventions.md`](docs/engineering-conventions.md#architecture--the-layered-request-pipeline).
 
@@ -250,8 +255,8 @@ reasoning behind each one. Worksheets for designing a new API contract and
 database schema are in [`docs/`](docs/).
 
 **Forking.** This is a template, so a defect here is inherited by every fork.
-Replace the **Consumers** table in `AGENTS.md` with your real clients before your
-first contract change.
+Once your API has real clients, add a **Consumers** section to `AGENTS.md`
+listing them, so every contract change states who must update and in what order.
 
 **Dependabot auto-merge.** [`dependabot-auto-merge.yml`](.github/workflows/dependabot-auto-merge.yml)
 approves and auto-merges every non-major Dependabot update, so the required
@@ -265,7 +270,7 @@ don't want it.
 ### Working with coding agents (optional)
 
 [`AGENTS.md`](AGENTS.md) is the repository's truth for any coding agent:
-canonical commands, high-risk paths, conventions and consumers. `CLAUDE.md`
+canonical commands, high-risk paths and conventions. `CLAUDE.md`
 imports it, and `.claude/` commits domain playbooks for auth, resources, tests,
 background work, integrations and money. Contributors on
 [Claude Code](https://code.claude.com) can add the
@@ -330,8 +335,8 @@ workers → API → verify readiness**, as set out in
 | Documents | PhpSpreadsheet, Snappy (PDF and images) |
 | API docs | `dedoc/scramble`, generated from the code |
 | MCP | `laravel/mcp`, with Passport as the authorization server |
-| Scaffolding | [`laravel-resource-generator`](https://github.com/jaylordibe/laravel-resource-generator) |
-| Testing | PHPUnit 12 with ParaTest, against real PostgreSQL |
+| Scaffolding | `php artisan app:generate-resource`, stubs in `stubs/resource/` |
+| Testing | PHPUnit 13 with ParaTest, against real PostgreSQL |
 
 ## Security
 

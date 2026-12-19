@@ -1,8 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
-use App\Utils\ResponseUtil;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -45,14 +46,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RestrictApiDocsAccess
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -61,11 +56,11 @@ class RestrictApiDocsAccess
         }
 
         if (app()->environment('production')) {
-            return ResponseUtil::forbidden();
+            return response()->json(['message' => 'This action is unauthorized.'], Response::HTTP_FORBIDDEN);
         }
 
-        if (!config('custom.api_docs.enabled')) {
-            return ResponseUtil::forbidden();
+        if (! config('custom.api_docs.enabled')) {
+            return response()->json(['message' => 'This action is unauthorized.'], Response::HTTP_FORBIDDEN);
         }
 
         $username = (string) config('custom.api_docs.username');
@@ -75,10 +70,10 @@ class RestrictApiDocsAccess
         // sets API_DOCS_ENABLED but forgets the username and password would let anyone in by
         // sending two empty strings.
         if ($username === '' || $password === '') {
-            return ResponseUtil::forbidden();
+            return response()->json(['message' => 'This action is unauthorized.'], Response::HTTP_FORBIDDEN);
         }
 
-        if (!$this->hasValidCredentials($request, $username, $password)) {
+        if (! $this->hasValidCredentials($request, $username, $password)) {
             return $this->challenge();
         }
 
@@ -90,12 +85,6 @@ class RestrictApiDocsAccess
      *
      * Both halves are compared with hash_equals and neither comparison is short-circuited, so the
      * time taken does not reveal whether the username alone was right.
-     *
-     * @param Request $request
-     * @param string $username
-     * @param string $password
-     *
-     * @return bool
      */
     private function hasValidCredentials(Request $request, string $username, string $password): bool
     {
@@ -113,17 +102,14 @@ class RestrictApiDocsAccess
      *
      * The WWW-Authenticate header is what turns a bare 401 into the browser's native login prompt;
      * once entered, the browser replays the credential on the same origin, so the docs UI's own
-     * fetch of `/docs/api.json` is authenticated without a second prompt. The body stays
-     * ResponseUtil's `{"message": ...}` envelope so these routes answer in the same shape as
-     * everything else, rather than in Symfony's default HTML.
-     *
-     * @return Response
+     * fetch of `/docs/api.json` is authenticated without a second prompt. The body is the API's
+     * `{"message": ...}` error shape, so these routes answer like everything else rather than in
+     * Symfony's default HTML.
      */
     private function challenge(): Response
     {
-        return ResponseUtil::unauthorized()->withHeaders([
-            'WWW-Authenticate' => 'Basic realm="API Docs", charset="UTF-8"'
+        return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED)->withHeaders([
+            'WWW-Authenticate' => 'Basic realm="API Docs", charset="UTF-8"',
         ]);
     }
-
 }

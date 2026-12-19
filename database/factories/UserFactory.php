@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Enums\Gender;
@@ -18,7 +20,6 @@ use Spatie\Permission\Models\Role;
  */
 class UserFactory extends Factory
 {
-
     /**
      * The current password being used by the factory.
      */
@@ -28,6 +29,7 @@ class UserFactory extends Factory
      * Define the model's default state.
      *
      * @return array<string, mixed>
+     *
      * @throws RandomException
      */
     public function definition(): array
@@ -36,8 +38,8 @@ class UserFactory extends Factory
             'first_name' => fake()->firstName(),
             'middle_name' => fake()->lastName(),
             'last_name' => fake()->lastName(),
-            'username' => AppUtil::generateUniqueToken() . fake()->unique()->userName(),
-            'email' => AppUtil::generateUniqueToken() . fake()->unique()->safeEmail(),
+            'username' => AppUtil::generateUniqueToken().fake()->unique()->userName(),
+            'email' => AppUtil::generateUniqueToken().fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
@@ -45,7 +47,7 @@ class UserFactory extends Factory
             'gender' => fake()->randomElement(Gender::cases()),
             'birthdate' => now()->subYears(random_int(1, 20)),
             'timezone' => fake()->timezone(),
-            'profile_image' => null
+            'profile_image' => null,
         ];
     }
 
@@ -54,7 +56,7 @@ class UserFactory extends Factory
      */
     public function unverified(): static
     {
-        return $this->state(fn(array $attributes) => [
+        return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
     }
@@ -72,5 +74,4 @@ class UserFactory extends Factory
             $user->assignRole($role);
         });
     }
-
 }

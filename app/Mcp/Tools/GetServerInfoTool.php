@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mcp\Tools;
 
 use App\Mcp\Servers\ApiServer;
@@ -29,13 +31,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class GetServerInfoTool extends Tool
 {
-
     /**
      * Handle the tool request.
-     *
-     * @param Request $request
-     *
-     * @return ResponseFactory
      */
     public function handle(Request $request): ResponseFactory
     {
@@ -50,7 +47,6 @@ class GetServerInfoTool extends Tool
     /**
      * The tool takes no input.
      *
-     * @param JsonSchema $schema
      *
      * @return array<string, mixed>
      */
@@ -62,7 +58,6 @@ class GetServerInfoTool extends Tool
     /**
      * Get the tool's output schema.
      *
-     * @param JsonSchema $schema
      *
      * @return array<string, mixed>
      */
@@ -75,5 +70,4 @@ class GetServerInfoTool extends Tool
             'version' => $schema->string()->required(),
         ];
     }
-
 }

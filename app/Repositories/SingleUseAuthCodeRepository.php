@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use Laravel\Passport\Bridge\AuthCodeRepository;
@@ -15,17 +17,11 @@ use Laravel\Passport\Passport;
  */
 class SingleUseAuthCodeRepository extends AuthCodeRepository
 {
-
     /**
      * Claim the code: `false` (not revoked) for exactly one caller, `true` for every other.
-     *
-     * @param string $codeId
-     *
-     * @return bool
      */
     public function isAuthCodeRevoked(string $codeId): bool
     {
         return Passport::authCode()->newQuery()->whereKey($codeId)->where('revoked', false)->update(['revoked' => true]) === 0;
     }
-
 }

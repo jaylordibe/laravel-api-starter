@@ -25,8 +25,10 @@ commands="
     composer install --prefer-dist --no-progress --no-interaction
     grep -q '^APP_KEY=..*' .env || php artisan key:generate
     [ -f storage/oauth-private.key ] || php artisan passport:keys
-    php artisan app:format --check
+    vendor/bin/pint --test
+    vendor/bin/phpstan analyse --no-progress --memory-limit=1G
     php artisan test --parallel
+    .github/scripts/check-generated-resource.sh
 "
 
 docker exec ${SERVICE_NAME}-api bash -c "$commands"

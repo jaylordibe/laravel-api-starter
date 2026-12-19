@@ -44,12 +44,13 @@ jobs:
   # `./test-pipeline.sh` is the single source of truth for HOW tests run: it
   # brings up the same docker-compose services a developer uses, waits for the
   # test database, installs dependencies, generates Passport keys, runs
-  # `php artisan app:format --check`, then `php artisan test --parallel` (each
+  # `vendor/bin/pint --test`, `vendor/bin/phpstan analyse`, then
+  # `php artisan test --parallel` (each
   # worker migrates and seeds its own database — see tests/TestCase.php).
   # Reimplementing those steps here would create a second definition that drifts
   # from the one people actually run locally.
   tests:
-    name: Format check and test suite
+    name: Format check, static analysis and test suite
     runs-on: ubuntu-latest
     # ~2.5x a green run. A timeout is a runaway-job guard, NOT a capacity knob:
     # if it trips, something got stuck — find out what rather than raising it.
@@ -59,12 +60,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # `app:format --check`, never the fixing form. `app:format` exits 0 after
+      # `pint --test`, never the fixing form. Plain `pint` exits 0 after
       # rewriting whatever it repaired, so a fixing formatter in CI silently
       # patches the runner's copy, passes, and throws the fixes away with the
-      # container — enforcing the style nowhere. test-pipeline.sh uses --check
+      # container — enforcing the style nowhere. test-pipeline.sh uses --test
       # for exactly this reason; do not "helpfully" change it.
-      - name: Run the pipeline (format check + parallel test suite)
+      - name: Run the pipeline (format check + static analysis + parallel test suite)
         run: ./test-pipeline.sh
 
       # Container logs are the first thing you want when the failure is "PostgreSQL
@@ -212,6 +213,7 @@ jobs:
             test -d storage/logs
             # Excluded for the same reason as the keys beside them, and recreated
             # here because the local/public disks resolve their roots there.
+            test -d storage/app/private
             test -d storage/app/public
             # The Blade cache IS built at build time — it depends only on files
             # in the build context, never on the environment.
@@ -637,7 +639,7 @@ jobs:
           trap cleanup EXIT
 
           docker network create shutdown-net >/dev/null
-          docker run -d --name shutdown-redis --network shutdown-net redis:8.6.2 >/dev/null
+          docker run -d --name shutdown-redis --network shutdown-net redis:8.12.2 >/dev/null
 
           # No database is reachable here, so the fail-fast config check is off;
           # Horizon itself needs only Redis.

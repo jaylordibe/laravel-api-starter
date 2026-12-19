@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Notifications;
 
 use Illuminate\Bus\Queueable;
@@ -14,13 +16,12 @@ use Illuminate\Support\Facades\Lang;
  */
 class EmailChangeRequestedNotification extends Notification implements ShouldQueue
 {
-
     use Queueable;
 
     /**
      * Create a new notification instance.
      *
-     * @param string $pendingEmail The address the change was requested to.
+     * @param  string  $pendingEmail  The address the change was requested to.
      */
     public function __construct(public readonly string $pendingEmail)
     {
@@ -30,7 +31,6 @@ class EmailChangeRequestedNotification extends Notification implements ShouldQue
     /**
      * Get the notification's delivery channels.
      *
-     * @param mixed $notifiable
      *
      * @return array<int, string>
      */
@@ -41,18 +41,13 @@ class EmailChangeRequestedNotification extends Notification implements ShouldQue
 
     /**
      * Get the mail representation of the notification.
-     *
-     * @param mixed $notifiable
-     *
-     * @return MailMessage
      */
     public function toMail(mixed $notifiable): MailMessage
     {
-        return (new MailMessage())
+        return (new MailMessage)
             ->subject(Lang::get('Your email address change was requested'))
             ->line(Lang::get('A request was made to change the email address of your account to :email.', ['email' => $this->pendingEmail]))
             ->line(Lang::get('Your account keeps this address until the change is confirmed from the new one.'))
             ->line(Lang::get('If you did not request this, reset your password now: that cancels the change and signs out every session.'));
     }
-
 }

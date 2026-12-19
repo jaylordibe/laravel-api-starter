@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Enums\UserPermission;
@@ -15,15 +17,14 @@ use Tests\TestCase;
  */
 class CheckRolePermissionsCommandFeatureTest extends TestCase
 {
-
     #[Test]
-    public function itPassesWhenTheDatabaseMatchesTheMapping(): void
+    public function it_passes_when_the_database_matches_the_mapping(): void
     {
         $this->artisan('app:check-role-permissions')->assertSuccessful();
     }
 
     #[Test]
-    public function itFailsWhenARoleLacksAMappedPermission(): void
+    public function it_fails_when_a_role_lacks_a_mapped_permission(): void
     {
         Role::findByName(UserRole::APP_ADMIN->value, UserPermission::getApiGuardName())
             ->revokePermissionTo(UserPermission::DELETE_USER->value);
@@ -34,7 +35,7 @@ class CheckRolePermissionsCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenARoleHoldsAnUnmappedPermission(): void
+    public function it_fails_when_a_role_holds_an_unmapped_permission(): void
     {
         Permission::create(['name' => 'retired_permission', 'guard_name' => UserPermission::getApiGuardName()]);
         Role::findByName(UserRole::APP_ADMIN->value, UserPermission::getApiGuardName())
@@ -46,7 +47,7 @@ class CheckRolePermissionsCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenAMappedPermissionIsMissingFromTheDatabase(): void
+    public function it_fails_when_a_mapped_permission_is_missing_from_the_database(): void
     {
         Permission::findByName(UserPermission::READ_ACTIVITY_LOG->value, UserPermission::getApiGuardName())->delete();
 
@@ -54,5 +55,4 @@ class CheckRolePermissionsCommandFeatureTest extends TestCase
             ->expectsOutputToContain('Permission read_activity_log is missing from the database.')
             ->assertFailed();
     }
-
 }

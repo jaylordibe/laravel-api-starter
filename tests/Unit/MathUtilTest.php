@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Utils\MathUtil;
@@ -9,9 +11,8 @@ use PHPUnit\Framework\TestCase;
 
 class MathUtilTest extends TestCase
 {
-
     #[Test]
-    public function testDivideReturnsExactQuotientForTerminatingDivision(): void
+    public function test_divide_returns_exact_quotient_for_terminating_division(): void
     {
         $quotient = MathUtil::divide('10', '4');
 
@@ -19,7 +20,7 @@ class MathUtilTest extends TestCase
     }
 
     #[Test]
-    public function testDivideTruncatesRepeatingQuotientToTwentyDecimalPlaces(): void
+    public function test_divide_truncates_repeating_quotient_to_twenty_decimal_places(): void
     {
         $quotient = MathUtil::divide('1', '3');
 
@@ -27,7 +28,7 @@ class MathUtilTest extends TestCase
     }
 
     #[Test]
-    public function testDivideTruncatesTowardsZeroInsteadOfRoundingUp(): void
+    public function test_divide_truncates_towards_zero_instead_of_rounding_up(): void
     {
         $quotient = MathUtil::divide('2', '3');
 
@@ -35,7 +36,7 @@ class MathUtilTest extends TestCase
     }
 
     #[Test]
-    public function testDivideTruncatesTowardsZeroForNegativeQuotients(): void
+    public function test_divide_truncates_towards_zero_for_negative_quotients(): void
     {
         $quotient = MathUtil::divide('-2', '3');
 
@@ -43,7 +44,7 @@ class MathUtilTest extends TestCase
     }
 
     #[Test]
-    public function testDivideReturnsZeroWhenDivisorIsZero(): void
+    public function test_divide_returns_zero_when_divisor_is_zero(): void
     {
         $quotient = MathUtil::divide('100', '0');
 
@@ -51,7 +52,7 @@ class MathUtilTest extends TestCase
     }
 
     #[Test]
-    public function testDivideAcceptsIntegerAndBigDecimalOperands(): void
+    public function test_divide_accepts_integer_and_big_decimal_operands(): void
     {
         $quotient = MathUtil::divide(BigDecimal::of('7.5'), 3);
 
@@ -59,11 +60,10 @@ class MathUtilTest extends TestCase
     }
 
     #[Test]
-    public function testDividePreservesPrecisionBeyondFloatRange(): void
+    public function test_divide_preserves_precision_beyond_float_range(): void
     {
         $quotient = MathUtil::divide('0.1', '3');
 
         $this->assertSame('0.03333333333333333333', $quotient->__toString());
     }
-
 }

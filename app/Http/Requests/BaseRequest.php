@@ -1,27 +1,23 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Data\MetaData;
 use App\Data\UserData;
-use App\Exceptions\BadRequestException;
 use App\Models\User;
-use App\Utils\ResponseUtil;
 use Brick\Math\BigDecimal;
-use Brick\Math\Exception\DivisionByZeroException;
 use Brick\Math\Exception\NumberFormatException;
 use Brick\Math\Exception\RoundingNecessaryException;
 use Carbon\Exceptions\InvalidFormatException;
-use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class BaseRequest extends FormRequest
 {
-
     /**
      * Relations a client may eager-load through the 'relations' input. Empty by default: a request
      * opts in to each relation its Resource renders.
@@ -63,8 +59,6 @@ class BaseRequest extends FormRequest
 
     /**
      * Determine if the user is authorized to make this request.
-     *
-     * @return bool
      */
     public function authorize(): bool
     {
@@ -72,97 +66,91 @@ class BaseRequest extends FormRequest
     }
 
     /**
-     * Handle a failed validation attempt.
-     *
-     * @param Validator $validator
-     */
-    public function failedValidation(Validator $validator)
-    {
-        throw new HttpResponseException(ResponseUtil::error($validator->errors()->first()));
-    }
-
-    /**
      * Transform input value to brick/math BigDecimal.
-     *
-     * @param string $key
-     * @param BigDecimal|null $default
-     *
-     * @return BigDecimal|null
      */
     public function bigDecimal(string $key, ?BigDecimal $default = null): ?BigDecimal
     {
+        if (! $this->has($key)) {
+            return $default;
+        }
+
+        // rules() validates the format first, so anything refused here is a rule missing from the request:
+        // refuse the input rather than store NULL in a money column (or fail on an array with a 500).
+        $notANumber = ValidationException::withMessages([$key => "The {$key} field must be a number."]);
+        $value = $this->input($key);
+
+        // An explicit null, or an empty form field (ConvertEmptyStringsToNull), means "not given".
+        if ($value === null) {
+            return $default;
+        }
+
+        if (! is_string($value) && ! is_int($value) && ! is_float($value)) {
+            throw $notANumber;
+        }
+
+        // A JSON number arrives as a float: var_export() gives its shortest exact form, where a string
+        // cast would round it to `precision` (14) significant digits.
+        $value = trim(is_float($value) ? var_export($value, true) : (string) $value);
+
+        if ($value === '') {
+            return $default;
+        }
+
         try {
-            if (!$this->has($key)) {
-                return $default;
-            }
-
-            $value = $this->string($key);
-
-            if ($value->isEmpty()) {
-                return $default;
-            }
-
-            return BigDecimal::of($this->string($key));
-        } catch (DivisionByZeroException|NumberFormatException|RoundingNecessaryException $exception) {
-            Log::error('Failed to parse input as BigDecimal: ' . $exception->getMessage());
-
-            return null;
+            return BigDecimal::of($value);
+        } catch (NumberFormatException|RoundingNecessaryException) {
+            throw $notANumber;
         }
     }
 
     /**
-     * Parse an optional date input (e.g. a list filter no rules() validate); unparseable input is a 400.
+     * Parse an optional date input (e.g. a list filter no rules() validate); unparseable input is a 422.
      *
-     * @param string $key
      *
-     * @return Carbon|null
-     * @throws BadRequestException
+     * @throws ValidationException
      */
     public function validDate(string $key): ?Carbon
     {
-        if (!$this->filled($key)) {
+        if (! $this->filled($key)) {
             return null;
         }
 
         try {
-            if (!is_string($this->input($key))) {
+            if (! is_string($this->input($key))) {
                 throw new InvalidFormatException('Not a string.');
             }
 
             return $this->date($key);
         } catch (InvalidFormatException) {
-            throw new BadRequestException("The {$key} must be a valid date.");
+            throw ValidationException::withMessages([$key => "The {$key} field must be a valid date."]);
         }
     }
 
     /**
      * Get array of ids from a string input separated by a given separator.
      *
-     * @param string $key The input key to retrieve the string from.
-     * @param string $separator The character that separates the ids in the string.
-     * @param array|null $default The default value to return if the input is empty or not present.
-     *
+     * @param  string  $key  The input key to retrieve the string from.
+     * @param  string  $separator  The character that separates the ids in the string.
+     * @param  array|null  $default  The default value to return if the input is empty or not present.
      * @return array|null An array of unique integer ids, or the default value if input is empty.
      */
     public function arrayIds(string $key, string $separator = ',', ?array $default = null): ?array
     {
-        if (!$this->has($key)) {
+        if (! $this->has($key)) {
             return $default;
         }
 
-        return collect(explode($separator, $this->string($key)))
-            ->map(fn(string $id) => trim($id))
+        return collect(explode($separator, $this->string($key)->toString()))
+            ->map(fn (string $id) => trim($id))
             ->filter()
             ->unique()
-            ->map(fn(string $id) => (int) $id)
+            ->map(fn (string $id) => (int) $id)
             ->values()
             ->all();
     }
 
     /**
      * For pagination. Get the requested page number.
-     *
-     * @return int
      */
     public function getPage(): int
     {
@@ -171,10 +159,6 @@ class BaseRequest extends FormRequest
 
     /**
      * For pagination. Get the requested page limit.
-     *
-     * @param int $maxPerPage
-     *
-     * @return int
      */
     public function getPerPage(int $maxPerPage = 1000): int
     {
@@ -195,8 +179,6 @@ class BaseRequest extends FormRequest
 
     /**
      * For pagination. Get the requested page offset.
-     *
-     * @return int
      */
     public function getPageOffset(): int
     {
@@ -211,24 +193,25 @@ class BaseRequest extends FormRequest
      * Accepts a pipe-separated string ("causer|subject") or an array. Only names in ALLOWED_RELATIONS pass.
      *
      * @return array<int, string>
-     * @throws BadRequestException
+     *
+     * @throws ValidationException
      */
     public function getRelations(): array
     {
-        if (!$this->filled('relations')) {
+        if (! $this->filled('relations')) {
             return [];
         }
 
         $data = $this->input('relations');
         $relationNames = is_string($data) ? explode('|', $data) : $data;
 
-        if (!is_array($relationNames)) {
-            throw new BadRequestException('The requested relation is not supported.');
+        if (! is_array($relationNames)) {
+            throw ValidationException::withMessages(['relations' => 'The requested relation is not supported.']);
         }
 
         foreach ($relationNames as $relationName) {
-            if (!is_string($relationName) || !in_array($relationName, static::ALLOWED_RELATIONS, true)) {
-                throw new BadRequestException('The requested relation is not supported.');
+            if (! is_string($relationName) || ! in_array($relationName, static::ALLOWED_RELATIONS, true)) {
+                throw ValidationException::withMessages(['relations' => 'The requested relation is not supported.']);
             }
         }
 
@@ -241,12 +224,13 @@ class BaseRequest extends FormRequest
      * Client-selected columns are not supported.
      *
      * @return array<int, string>
-     * @throws BadRequestException
+     *
+     * @throws ValidationException
      */
     public function getColumns(): array
     {
         if ($this->filled('columns')) {
-            throw new BadRequestException('Column selection is not supported.');
+            throw ValidationException::withMessages(['columns' => 'Column selection is not supported.']);
         }
 
         return ['*'];
@@ -255,19 +239,18 @@ class BaseRequest extends FormRequest
     /**
      * Get the field to sort by, limited to the request's SORTABLE_FIELDS.
      *
-     * @return string
-     * @throws BadRequestException
+     * @throws ValidationException
      */
     public function getSortField(): string
     {
-        if (!$this->filled('sortField')) {
+        if (! $this->filled('sortField')) {
             return self::DEFAULT_SORT_FIELD;
         }
 
         $sortField = $this->input('sortField');
 
-        if (!is_string($sortField) || !in_array($sortField, static::SORTABLE_FIELDS, true)) {
-            throw new BadRequestException('The requested sort field is not supported.');
+        if (! is_string($sortField) || ! in_array($sortField, static::SORTABLE_FIELDS, true)) {
+            throw ValidationException::withMessages(['sortField' => 'The requested sort field is not supported.']);
         }
 
         return $sortField;
@@ -276,20 +259,19 @@ class BaseRequest extends FormRequest
     /**
      * Get the sort direction: asc or desc.
      *
-     * @return string
-     * @throws BadRequestException
+     * @throws ValidationException
      */
     public function getSortDirection(): string
     {
-        if (!$this->filled('sortDirection')) {
+        if (! $this->filled('sortDirection')) {
             return self::DEFAULT_SORT_DIRECTION;
         }
 
         $sortDirection = $this->input('sortDirection');
         $sortDirection = is_string($sortDirection) ? strtolower($sortDirection) : null;
 
-        if (!in_array($sortDirection, ['asc', 'desc'], true)) {
-            throw new BadRequestException('The sort direction must be asc or desc.');
+        if (! in_array($sortDirection, ['asc', 'desc'], true)) {
+            throw ValidationException::withMessages(['sortDirection' => 'The sort direction must be asc or desc.']);
         }
 
         return $sortDirection;
@@ -298,8 +280,7 @@ class BaseRequest extends FormRequest
     /**
      * Get request meta data.
      *
-     * @return MetaData
-     * @throws BadRequestException
+     * @throws ValidationException
      */
     public function getMetaData(): MetaData
     {
@@ -310,10 +291,10 @@ class BaseRequest extends FormRequest
             headers: $this->header(),
             filters: $this->array('filters'),
             ip: $this->ip(),
-            search: $this->string('search'),
+            search: $this->string('search')->toString(),
             relations: $isRead ? $this->getRelations() : [],
             columns: $isRead ? $this->getColumns() : ['*'],
-            groupBy: $this->string('groupBy'),
+            groupBy: $this->string('groupBy')->toString(),
             sortField: $isRead ? $this->getSortField() : self::DEFAULT_SORT_FIELD,
             sortDirection: $isRead ? $this->getSortDirection() : self::DEFAULT_SORT_DIRECTION,
             page: $this->getPage(),
@@ -324,15 +305,13 @@ class BaseRequest extends FormRequest
 
     /**
      * Get auth user data.
-     *
-     * @return UserData|null
      */
     public function getAuthUserData(): ?UserData
     {
-        /** @var User $authUser */
+        /** @var User|null $authUser */
         $authUser = Auth::user();
 
-        if (empty($authUser)) {
+        if ($authUser === null) {
             return null;
         }
 
@@ -356,5 +335,4 @@ class BaseRequest extends FormRequest
             updatedAt: $authUser->updated_at
         );
     }
-
 }

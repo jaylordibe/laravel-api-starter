@@ -9,7 +9,7 @@
 
 - **Related plan/ticket:**
 - **Owner:**
-- **Consumers affected:** name them from the *Consumers* table in `CLAUDE.md`
+- **Consumers affected:** the clients that call this endpoint (a fork lists them under *Consumers* in `AGENTS.md`)
 
 ## Endpoint or event
 
@@ -18,14 +18,15 @@
 - HTTP method:
 - Middleware: `auth:api` / public
 - Permission or Gate:
-- Route id constraint: `->where('xId', config('custom.numeric_regex'))`
+- Route id constraint: `->whereNumber('xId')`
 - Rate limiter:
 - Idempotency key:
 - Activity-log action:
 
 ## Request
 
-Form Request class (extends `BaseRequest`):
+Form Request classes (extend `BaseRequest`): `CreateXRequest` / `UpdateXRequest`
+(`authorize()` runs before the rules) and `XFilterRequest` for the list:
 
 | Field | Rule | Required/nullable | Normalisation | Authoritative source |
 |---|---|---|---|---|
@@ -47,7 +48,7 @@ approval fields must be server-derived.
 ## Response
 
 - API Resource class:
-- Wrapped by: `ResponseUtil::resource(...)` / `ResponseUtil::success('…')`
+- Returned as: `new XResource(...)` (one record, under `data`; 201 when created) / `XResource::collection(...)` (`data`, `links`, `meta`) / `response()->noContent()` (204, delete)
 - Fields exposed:
 - Fields deliberately withheld:
 
@@ -59,23 +60,26 @@ Never return a raw model or query result.
 
 ## Errors
 
-Every failure keeps one envelope:
+Laravel's own error shape: every failure is `{"message": "Safe message"}`,
+and a 422 adds the fields to correct:
 
 ```json
 {
-  "success": false,
-  "message": "Safe message"
+  "message": "The version has already been taken.",
+  "errors": { "version": ["The version has already been taken."] }
 }
 ```
 
 | HTTP | Thrown by | Condition | Enumeration behaviour | Retryable |
 |---|---|---|---|---|
-| 400 | `BadRequestException` | | | |
 | 401 | `auth:api` | | | |
-| 422 | validation / `ProcessingException` | | | |
+| 403 | Form Request `authorize()` / `Gate::authorize()` | | | |
+| 404 | `findOrFail()` (`{"message": "Record not found."}`) | | | |
+| 409 | `ConflictHttpException` | | | |
+| 422 | Form Request rules / `ValidationException::withMessages()` | | | |
 
-Clients program against the status and a stable message. Do not introduce a
-second error shape.
+Clients program against the status, the `errors` keys and a stable message.
+Do not introduce a second error shape.
 
 ## Pagination / filter / sort
 

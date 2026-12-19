@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Data\UpdateEmailData;
@@ -7,11 +9,8 @@ use Illuminate\Support\Str;
 
 class UpdateEmailRequest extends BaseRequest
 {
-
     /**
      * Prepare the data for validation. Emails are stored lower-cased (User::email), so compare them that way.
-     *
-     * @return void
      */
     protected function prepareForValidation(): void
     {
@@ -25,21 +24,17 @@ class UpdateEmailRequest extends BaseRequest
      *
      * Uniqueness is checked in UserService::requestEmailChange AFTER the current password, so a bearer token
      * alone cannot probe which addresses have accounts.
-     *
-     * @return array
      */
     public function rules(): array
     {
         return [
             'email' => ['required', ...self::EMAIL_RULES],
-            'currentPassword' => ['required', 'string']
+            'currentPassword' => ['required', 'string'],
         ];
     }
 
     /**
      * Get the error messages for the defined validation rules.
-     *
-     * @return array
      */
     public function messages(): array
     {
@@ -48,16 +43,13 @@ class UpdateEmailRequest extends BaseRequest
 
     /**
      * Convert request to data.
-     *
-     * @return UpdateEmailData
      */
     public function toData(): UpdateEmailData
     {
         return new UpdateEmailData(
             userId: $this->getAuthUserData()->id,
-            email: $this->string('email'),
-            currentPassword: $this->string('currentPassword')
+            email: $this->string('email')->toString(),
+            currentPassword: $this->string('currentPassword')->toString()
         );
     }
-
 }

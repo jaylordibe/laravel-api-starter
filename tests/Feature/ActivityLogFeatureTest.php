@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Enums\ActivityLogType;
@@ -13,34 +15,31 @@ use Tests\TestCase;
 
 class ActivityLogFeatureTest extends TestCase
 {
-
     private string $resource = '/api/activity-logs';
 
     #[Test]
-    public function testCreate(): void
+    public function test_create(): void
     {
         $this->actingAsSystemAdmin();
         $payload = [
             'logName' => fake()->randomElement(ActivityLogType::cases())->value,
             'description' => fake()->sentence,
             'properties' => [
-                'platform' => fake()->randomElement(AppPlatform::cases())->value
-            ]
+                'platform' => fake()->randomElement(AppPlatform::cases())->value,
+            ],
         ];
         $response = $this->post($this->resource, $payload);
 
         $expected = [
             'logName' => $payload['logName'],
-            'description' => $payload['description']
+            'description' => $payload['description'],
         ];
-        $response->assertCreated()->assertJson($expected);
+        $response->assertCreated()->assertJson(['data' => $expected]);
     }
 
     /**
      * Log $count activities caused by $user and return their ids.
      *
-     * @param User $user
-     * @param int $count
      *
      * @return array<int>
      */
@@ -54,7 +53,6 @@ class ActivityLogFeatureTest extends TestCase
     /**
      * The ids returned by a list request.
      *
-     * @param string $query
      *
      * @return array<int>
      */
@@ -67,7 +65,7 @@ class ActivityLogFeatureTest extends TestCase
     }
 
     #[Test]
-    public function testGetPaginatedListsOnlyTheCallersActivity(): void
+    public function test_get_paginated_lists_only_the_callers_activity(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -77,16 +75,19 @@ class ActivityLogFeatureTest extends TestCase
         $otherIds = $this->logActivitiesFor($otherUser, 2);
         Passport::actingAs($user);
 
-        // Omitted, 0 and a non-number all mean "my own" — never "everyone's".
-        foreach (['', '&userId=0', '&userId=abc', "&userId={$user->id}"] as $query) {
+        // Omitted and 0 mean "my own" — never "everyone's".
+        foreach (['', '&userId=0', "&userId={$user->id}"] as $query) {
             $ids = $this->listedIds($query);
             self::assertEqualsCanonicalizing($ownIds, $ids, "Query '{$query}' must list only the caller's activity.");
             self::assertEmpty(array_intersect($otherIds, $ids));
         }
+
+        // A non-number is refused rather than silently read as "my own".
+        $this->getJson("{$this->resource}?userId=abc")->assertUnprocessable()->assertJsonValidationErrors('userId');
     }
 
     #[Test]
-    public function activityCreatedThroughTheApiAppearsInTheCallersOwnList(): void
+    public function activity_created_through_the_api_appears_in_the_callers_own_list(): void
     {
         // The API records the causer by id; the list filters on the User causer type — both ends
         // must agree, or a user's own activity would silently vanish from their list.
@@ -97,14 +98,14 @@ class ActivityLogFeatureTest extends TestCase
         $createdId = $this->post($this->resource, [
             'logName' => fake()->randomElement(ActivityLogType::cases())->value,
             'description' => fake()->sentence,
-            'properties' => ['platform' => fake()->randomElement(AppPlatform::cases())->value]
-        ])->assertCreated()->json('id');
+            'properties' => ['platform' => fake()->randomElement(AppPlatform::cases())->value],
+        ])->assertCreated()->json('data.id');
 
         self::assertSame([$createdId], $this->listedIds());
     }
 
     #[Test]
-    public function activityCausedByANonUserWithTheSameIdIsNotListed(): void
+    public function activity_caused_by_a_non_user_with_the_same_id_is_not_listed(): void
     {
         // causer_id alone is not an owner: another model type can carry the same number.
         /** @var User $user */
@@ -120,7 +121,7 @@ class ActivityLogFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aUserWithoutPermissionCannotListAnotherUsersActivity(): void
+    public function a_user_without_permission_cannot_list_another_users_activity(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -133,7 +134,7 @@ class ActivityLogFeatureTest extends TestCase
     }
 
     #[Test]
-    public function anAdminCanListAnotherUsersActivity(): void
+    public function an_admin_can_list_another_users_activity(): void
     {
         /** @var User $admin */
         $admin = User::factory()->withRole(UserRole::SYSTEM_ADMIN)->create();
@@ -146,7 +147,7 @@ class ActivityLogFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theCauserCanBeLoadedAndIsRenderedAsAUser(): void
+    public function the_causer_can_be_loaded_and_is_rendered_as_a_user(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -163,21 +164,21 @@ class ActivityLogFeatureTest extends TestCase
     }
 
     #[Test]
-    public function onlyTheCauserRelationCanBeLoaded(): void
+    public function only_the_causer_relation_can_be_loaded(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
         Passport::actingAs($user);
 
         foreach (['subject', 'causer.roles', 'causer:id,email'] as $relations) {
-            $this->get("{$this->resource}?relations=" . urlencode($relations))
-                ->assertBadRequest()
-                ->assertExactJson(['success' => false, 'message' => 'The requested relation is not supported.']);
+            $this->get("{$this->resource}?relations=".urlencode($relations))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors(['relations' => 'The requested relation is not supported.']);
         }
     }
 
     #[Test]
-    public function anUnparseableDateFilterIsABadRequest(): void
+    public function an_unparseable_date_filter_is_a_bad_request(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -186,10 +187,32 @@ class ActivityLogFeatureTest extends TestCase
         foreach (['startDate', 'endDate'] as $filter) {
             foreach (["{$filter}=not-a-date", "{$filter}[]=2024-01-01"] as $query) {
                 $this->getJson("{$this->resource}?{$query}")
-                    ->assertBadRequest()
-                    ->assertExactJson(['success' => false, 'message' => "The {$filter} must be a valid date."]);
+                    ->assertUnprocessable()
+                    ->assertJsonValidationErrors($filter);
             }
         }
     }
 
+    #[Test]
+    public function creating_while_activity_logging_is_disabled_is_service_unavailable(): void
+    {
+        config(['activitylog.enabled' => false]);
+        $this->actingAsSystemAdmin();
+
+        $this->postJson($this->resource, ['logName' => ActivityLogType::cases()[0]->value, 'description' => 'Something happened.', 'properties' => ['platform' => AppPlatform::WEB->value]])
+            ->assertServiceUnavailable()
+            ->assertJsonPath('message', 'Activity logging is disabled.');
+    }
+
+    #[Test]
+    public function an_activity_never_exposes_its_attribute_changes(): void
+    {
+        // activitylog v5 stores model diffs in attribute_changes; they can carry attributes a model's own
+        // Resource hides, so the activity Resource drops them.
+        $this->actingAsSystemAdmin();
+
+        $this->postJson($this->resource, ['logName' => ActivityLogType::cases()[0]->value, 'description' => 'Something happened.', 'properties' => ['platform' => AppPlatform::WEB->value]])
+            ->assertCreated()
+            ->assertJsonMissingPath('data.attributeChanges');
+    }
 }

@@ -1,102 +1,67 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
-use App\Exceptions\BadRequestException;
+use App\Http\Requests\CreateDeviceTokenRequest;
+use App\Http\Requests\DeviceTokenFilterRequest;
 use App\Http\Requests\GenericRequest;
-use App\Http\Requests\DeviceTokenRequest;
+use App\Http\Requests\UpdateDeviceTokenRequest;
 use App\Http\Resources\DeviceTokenResource;
 use App\Services\DeviceTokenService;
-use App\Utils\ResponseUtil;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 
 class DeviceTokenController extends Controller
 {
-
     public function __construct(
         private readonly DeviceTokenService $deviceTokenService
-    )
-    {
-    }
+    ) {}
 
     /**
-     * Create device token.
-     *
-     * @param DeviceTokenRequest $request
-     *
-     * @return JsonResponse|JsonResource
-     * @throws BadRequestException
+     * Create a device token.
      */
-    public function create(DeviceTokenRequest $request): JsonResponse|JsonResource
+    public function create(CreateDeviceTokenRequest $request): JsonResponse
     {
-        $deviceToken = $this->deviceTokenService->create($request->toData());
-
-        return ResponseUtil::resource(DeviceTokenResource::class, $deviceToken);
+        return (new DeviceTokenResource($this->deviceTokenService->create($request->toData())))
+            ->response()
+            ->setStatusCode(Response::HTTP_CREATED);
     }
 
     /**
      * Get paginated device tokens.
-     *
-     * @param GenericRequest $request
-     *
-     * @return JsonResponse|JsonResource
      */
-    public function getPaginated(GenericRequest $request): JsonResponse|JsonResource
+    public function getPaginated(DeviceTokenFilterRequest $request): AnonymousResourceCollection
     {
-        $deviceTokenData = DeviceTokenRequest::createFrom($request)->toFilterData();
-        $deviceTokens = $this->deviceTokenService->getPaginated($deviceTokenData);
-
-        return ResponseUtil::resource(DeviceTokenResource::class, $deviceTokens);
+        return DeviceTokenResource::collection($this->deviceTokenService->getPaginated($request->toFilterData()));
     }
 
     /**
-     * Get device token by id.
-     *
-     * @param GenericRequest $request
-     * @param int $deviceTokenId
-     *
-     * @return JsonResponse|JsonResource
-     * @throws BadRequestException
+     * Get a device token by id.
      */
-    public function getById(GenericRequest $request, int $deviceTokenId): JsonResponse|JsonResource
+    public function getById(GenericRequest $request, int $deviceTokenId): DeviceTokenResource
     {
-        $deviceToken = $this->deviceTokenService->getById($deviceTokenId, $request->getAuthUserData()->id, $request->getRelations());
-
-        return ResponseUtil::resource(DeviceTokenResource::class, $deviceToken);
+        return new DeviceTokenResource($this->deviceTokenService->getById($deviceTokenId, $request->getAuthUserData()->id, $request->getRelations()));
     }
 
     /**
-     * Update device token.
-     *
-     * @param DeviceTokenRequest $request
-     * @param int $deviceTokenId
-     *
-     * @return JsonResponse|JsonResource
-     * @throws BadRequestException
+     * Update a device token.
      */
-    public function update(DeviceTokenRequest $request, int $deviceTokenId): JsonResponse|JsonResource
+    public function update(UpdateDeviceTokenRequest $request, int $deviceTokenId): DeviceTokenResource
     {
-        $deviceToken = $this->deviceTokenService->update($request->toData());
-
-        return ResponseUtil::resource(DeviceTokenResource::class, $deviceToken);
+        return new DeviceTokenResource($this->deviceTokenService->update($deviceTokenId, $request->toData()));
     }
 
     /**
-     * Delete device token.
-     *
-     * @param GenericRequest $request
-     * @param int $deviceTokenId
-     *
-     * @return JsonResponse
-     * @throws BadRequestException
+     * Delete a device token.
      */
-    public function delete(GenericRequest $request, int $deviceTokenId): JsonResponse
+    public function delete(GenericRequest $request, int $deviceTokenId): Response
     {
         $this->deviceTokenService->delete($deviceTokenId, $request->getAuthUserData()->id);
 
-        return ResponseUtil::success('Device token deleted successfully.');
+        return response()->noContent();
     }
-
 }

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
@@ -25,7 +27,6 @@ use Laravel\Horizon\MasterSupervisor;
  */
 class CheckWorkerCommand extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -49,10 +50,6 @@ class CheckWorkerCommand extends Command
 
     /**
      * Execute the console command.
-     *
-     * @param MasterSupervisorRepository $masters
-     *
-     * @return int
      */
     public function handle(MasterSupervisorRepository $masters): int
     {
@@ -61,7 +58,7 @@ class CheckWorkerCommand extends Command
         // The whole name, not a prefix: Horizon appends exactly `-` and four random
         // alphanumerics (MasterSupervisor::name()), so a prefix match would let host
         // `worker` claim the master of a host named `worker-2`.
-        $ownName = '/^' . preg_quote($basename, '/') . '-[A-Za-z0-9]{4}$/';
+        $ownName = '/^'.preg_quote($basename, '/').'-[A-Za-z0-9]{4}$/';
 
         $ownNames = array_values(array_filter(
             $masters->names(),
@@ -86,5 +83,4 @@ class CheckWorkerCommand extends Command
 
         return self::FAILURE;
     }
-
 }

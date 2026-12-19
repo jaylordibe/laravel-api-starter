@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Enums\UserPermission;
@@ -12,7 +14,6 @@ use Spatie\Permission\Models\Role;
 
 class UserSeeder extends Seeder
 {
-
     /**
      * Run the database seeds.
      */
@@ -25,7 +26,7 @@ class UserSeeder extends Seeder
             'username' => Str::before(config('custom.sysad_email'), '@'),
             'email' => config('custom.sysad_email'),
             'email_verified_at' => now(),
-            'password' => Hash::make(config('custom.sysad_password'))
+            'password' => Hash::make(config('custom.sysad_password')),
         ]);
         $systemAdminRole = Role::findByName(UserRole::SYSTEM_ADMIN->value, UserPermission::getApiGuardName());
         $systemAdminUser->assignRole($systemAdminRole);
@@ -37,7 +38,7 @@ class UserSeeder extends Seeder
             'username' => Str::before(config('custom.appad_email'), '@'),
             'email' => config('custom.appad_email'),
             'email_verified_at' => now(),
-            'password' => Hash::make(config('custom.appad_password'))
+            'password' => Hash::make(config('custom.appad_password')),
         ]);
         $appAdminRole = Role::findByName(UserRole::APP_ADMIN->value, UserPermission::getApiGuardName());
         $appAdminUser->assignRole($appAdminRole);
@@ -50,12 +51,14 @@ class UserSeeder extends Seeder
      */
     private function createTestUsers(): void
     {
-        $userRoles = UserRole::cases();
+        // Every role except the admin ones, which get their own seeded accounts. The template ships only the
+        // admin roles, so this seeds nothing until a fork adds a role.
+        $testUserRoles = array_filter(
+            UserRole::cases(),
+            static fn (UserRole $userRole): bool => ! in_array($userRole, [UserRole::SYSTEM_ADMIN, UserRole::APP_ADMIN], true) // @phpstan-ignore function.alreadyNarrowedType
+        );
 
-        foreach ($userRoles as $userRole) {
-            if ($userRole === UserRole::SYSTEM_ADMIN || $userRole === UserRole::APP_ADMIN) {
-                continue; // Skip system and app admin roles for test users
-            }
+        foreach ($testUserRoles as $userRole) { // @phpstan-ignore foreach.emptyArray
 
             $nameParts = explode('_', $userRole->value);
             $username = str_replace('_', '', $userRole->value);
@@ -64,14 +67,13 @@ class UserSeeder extends Seeder
                 'first_name' => $nameParts[0],
                 'last_name' => $nameParts[1] ?? 'User',
                 'username' => $username,
-                'email' => "{$username}@" . config('custom.app_domain'),
+                'email' => "{$username}@".config('custom.app_domain'),
                 'email_verified_at' => now(),
-                'password' => Hash::make('@password1!')
+                'password' => Hash::make('@password1!'),
             ]);
 
             $role = Role::findByName($userRole->value, UserPermission::getApiGuardName());
             $user->assignRole($role);
         }
     }
-
 }

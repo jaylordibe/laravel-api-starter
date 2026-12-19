@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use App\Data\{{modelName}}Data;
+use App\Enums\UserPermission;
+use Illuminate\Support\Facades\Gate;
+
+class Update{{modelName}}Request extends BaseRequest
+{
+    /**
+     * Checked before validation, so a caller without the permission learns nothing about the input rules.
+     */
+    public function authorize(): bool
+    {
+        return Gate::allows(UserPermission::UPDATE_{{modelNameUpperSnakeCase}});
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    public function rules(): array
+    {
+        return [];
+    }
+
+    /**
+     * Transform request to data object.
+     */
+    public function toData(): {{modelName}}Data
+    {
+        return new {{modelName}}Data(
+            // Add {{modelName}}Data properties here
+            authUser: $this->getAuthUserData(),
+            meta: $this->getMetaData()
+        );
+    }
+}

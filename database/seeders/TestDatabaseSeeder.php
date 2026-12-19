@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
@@ -10,13 +12,8 @@ use Laravel\Passport\ClientRepository;
  */
 class TestDatabaseSeeder extends Seeder
 {
-
     /**
      * Run the database seeds.
-     *
-     * @param ClientRepository $clientRepository
-     *
-     * @return void
      */
     public function run(ClientRepository $clientRepository): void
     {
@@ -24,5 +21,4 @@ class TestDatabaseSeeder extends Seeder
 
         $clientRepository->createPersonalAccessGrantClient('API Personal Access Client', 'users');
     }
-
 }

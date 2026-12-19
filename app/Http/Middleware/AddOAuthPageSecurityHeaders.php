@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -21,14 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AddOAuthPageSecurityHeaders
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -37,7 +33,7 @@ class AddOAuthPageSecurityHeaders
 
         $response = $next($request);
 
-        if (!str_contains((string) $response->headers->get('Content-Type'), 'text/html')) {
+        if (! str_contains((string) $response->headers->get('Content-Type'), 'text/html')) {
             return $response;
         }
 
@@ -53,7 +49,7 @@ class AddOAuthPageSecurityHeaders
             "style-src 'nonce-{$nonce}'",
             "script-src 'none'",
             "img-src 'self'",
-            'form-action ' . implode(' ', $formActions),
+            'form-action '.implode(' ', $formActions),
             "frame-ancestors 'none'",
             "base-uri 'none'",
         ]));
@@ -66,24 +62,19 @@ class AddOAuthPageSecurityHeaders
 
     /**
      * The scheme://host[:port] of a URI, or `null`.
-     *
-     * @param mixed $uri
-     *
-     * @return string|null
      */
     private function originOf(mixed $uri): ?string
     {
-        if (!is_string($uri)) {
+        if (! is_string($uri)) {
             return null;
         }
 
         $parts = parse_url($uri);
 
-        if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
+        if ($parts === false || ! isset($parts['scheme'], $parts['host'])) {
             return null;
         }
 
-        return $parts['scheme'] . '://' . $parts['host'] . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        return $parts['scheme'].'://'.$parts['host'].(isset($parts['port']) ? ':'.$parts['port'] : '');
     }
-
 }

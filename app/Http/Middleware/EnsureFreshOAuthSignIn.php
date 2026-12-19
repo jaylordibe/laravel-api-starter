@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use App\Utils\McpSignInUtil;
@@ -17,14 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureFreshOAuthSignIn
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -43,5 +39,4 @@ class EnsureFreshOAuthSignIn
             'message' => 'This sign-in has expired or was ended. Start the connection again from your application.',
         ], Response::HTTP_FORBIDDEN);
     }
-
 }

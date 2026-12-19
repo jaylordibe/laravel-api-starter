@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\McpOAuthMetadataController;
 use App\Http\Middleware\EnsureMcpToken;
 use App\Http\Middleware\NormalizeLegacyMcpErrorStatus;
@@ -7,8 +9,8 @@ use App\Http\Middleware\ValidateMcpClientRegistration;
 use App\Mcp\Servers\ApiServer;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
-use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
 use Laravel\Mcp\Server\Http\Controllers\OAuthRegisterController;
+use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
 
 /*
  * The MCP endpoint and the OAuth discovery and registration its clients start from. See docs/mcp.md.

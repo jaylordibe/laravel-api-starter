@@ -1,6 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Middleware\RestrictApiDocsAccess;
+use Dedoc\Scramble\OpenApiVersion;
+use Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy;
 
 return [
     /*
@@ -41,6 +45,11 @@ return [
         'store' => 'file',
     ],
 
+    /*
+     * OpenAPI version of the resulting document.
+     */
+    'openapi_version' => OpenApiVersion::V3_1,
+
     'info' => [
         /*
          * API version.
@@ -55,6 +64,14 @@ return [
 
     'ui' => [
         'title' => null,
+    ],
+
+    /*
+     * Load Scramble's development tools on documentation pages. An explicit
+     * SCRAMBLE_DEV_TOOLS value takes precedence over APP_DEBUG.
+     */
+    'dev_tools' => [
+        'enabled' => env('SCRAMBLE_DEV_TOOLS', env('APP_DEBUG', false)),
     ],
 
     'renderer' => 'elements',
@@ -85,6 +102,9 @@ return [
             'showDeveloperTools' => 'never',
             'agent' => ['disabled' => true],
             'credentials' => 'include',
+        ],
+        'fabric' => [
+            'view' => 'scramble::fabric',
         ],
     ],
 
@@ -123,6 +143,20 @@ return [
      * - false - Case names are not stored.
      */
     'enum_cases_names_strategy' => false,
+
+    /**
+     * Whether to generate descriptions for enum cases that have no PHPDoc comment from name.
+     * Available options:
+     * - 'title' - Case names are converted to Title Case, e.g. `PendingReview`, `pendingReview` and
+     *   `pending_review` all become "Pending Review".
+     * - 'sentence' - Case names are converted to sentence case, e.g. `PendingReview`, `pendingReview` and
+     *   `pending_review` all become "Pending review".
+     * - 'as_is' - Cases names are documented as description as is.
+     * - false - Case names are not stored as description.
+     *
+     * Where the descriptions are stored is controlled by `enum_cases_description_strategy`.
+     */
+    'enum_cases_auto_description_strategy' => false,
 
     /**
      * When Scramble encounters deep objects in query parameters, it flattens the parameters so the generated
@@ -220,7 +254,7 @@ return [
      * so the documented output is byte-for-byte identical.
      */
     'security_strategy' => [
-        \Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy::class,
+        MiddlewareAuthSecurityStrategy::class,
         [
             'middleware' => ['auth', 'auth:*'],
         ],

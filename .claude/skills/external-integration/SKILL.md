@@ -42,7 +42,7 @@ $response = Http::withToken($accessToken)
 ```
 
 - **Every upstream call sets a `timeout()`.** (The FCM sender is deliberately fire-and-forget/best-effort; anything a request *waits on* must be bounded.)
-- Handle failure at the boundary: check `$response->failed()` / `throw` and convert to the app's uniform error. From a service, throw `App\Exceptions\BadRequestException` (400) for a caller-fixable problem or `App\Exceptions\ProcessingException` (422) for a downstream/processing failure — and **never leak the raw upstream body/message** to the client. Log the real cause server-side and throw a safe message (same rule as `UserService::create` / `SpreadsheetService`). `Http::withOptions(...)` throwing `ConnectionException` should be caught and re-thrown as one of ours.
+- Handle failure at the boundary: check `$response->failed()` / `->throw()`. A problem the caller can fix is a field-keyed `ValidationException` (422); a provider that is down or refusing is `ServiceUnavailableHttpException` (503), or simply the `RequestException` / `ConnectionException` left to become a 500 — the framework logs it with its cause and answers generically. Either way **never put the raw upstream body or message in a response**.
 
 ## Provider swap — the Laravel way (config/driver, not a DI token)
 
