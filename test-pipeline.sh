@@ -2,8 +2,12 @@
 set -e
 set -a
 
-echo -e "\033[0m \033[1;35m Creating .env file \033[0m"
-cp .env.example .env
+# CI starts from a fresh checkout. Locally, an existing .env (port overrides,
+# APP_KEY) and existing Passport keys are kept, never overwritten.
+if [ ! -f .env ]; then
+    echo -e "\033[0m \033[1;35m Creating .env file \033[0m"
+    cp .env.example .env
+fi
 source .env
 
 echo -e "\033[0m \033[1;35m Starting services... \033[0m"
@@ -19,8 +23,8 @@ commands="
     chmod -R 777 storage
     chmod -R 777 bootstrap/cache
     composer install --prefer-dist --no-progress --no-interaction
-    php artisan key:generate
-    php artisan passport:keys --force
+    grep -q '^APP_KEY=..*' .env || php artisan key:generate
+    [ -f storage/oauth-private.key ] || php artisan passport:keys
     php artisan app:format --check
     php artisan test --parallel
 "
