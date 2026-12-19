@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use Illuminate\Http\UploadedFile;
@@ -33,11 +35,8 @@ use Illuminate\Http\UploadedFile;
  */
 class UpdateProfileImageRequest extends BaseRequest
 {
-
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
     public function rules(): array
     {
@@ -48,15 +47,13 @@ class UpdateProfileImageRequest extends BaseRequest
                 'image',
                 'mimes:jpg,jpeg,png,webp',
                 'dimensions:max_width=8000,max_height=8000',
-                'max:' . config('custom.storage.max_image_upload_kilobytes'),
+                'max:'.config('custom.storage.max_image_upload_kilobytes'),
             ],
         ];
     }
 
     /**
      * Get the error messages for the defined validation rules.
-     *
-     * @return array
      */
     public function messages(): array
     {
@@ -75,8 +72,6 @@ class UpdateProfileImageRequest extends BaseRequest
 
     /**
      * Get the validated uploaded file.
-     *
-     * @return UploadedFile
      */
     public function getProfileImage(): UploadedFile
     {
@@ -85,5 +80,4 @@ class UpdateProfileImageRequest extends BaseRequest
 
         return $file;
     }
-
 }

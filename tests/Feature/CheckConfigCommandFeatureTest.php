@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
@@ -19,7 +21,6 @@ use Tests\TestCase;
  */
 class CheckConfigCommandFeatureTest extends TestCase
 {
-
     protected function setUp(): void
     {
         parent::setUp();
@@ -38,7 +39,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itPassesWhenProductionConfigurationIsSound(): void
+    public function it_passes_when_production_configuration_is_sound(): void
     {
         // A positive control. Without it, every assertion below could be passing
         // for an unrelated reason.
@@ -62,7 +63,7 @@ class CheckConfigCommandFeatureTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidMcpSettings')]
-    public function itFailsOnAnInvalidMcpSetting(string $key, mixed $value, string $variable): void
+    public function it_fails_on_an_invalid_mcp_setting(string $key, mixed $value, string $variable): void
     {
         config()->set($key, $value);
 
@@ -71,7 +72,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenTheApplicationKeyIsMissing(): void
+    public function it_fails_when_the_application_key_is_missing(): void
     {
         config()->set('app.key', null);
 
@@ -80,7 +81,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenDebugModeIsEnabledInProduction(): void
+    public function it_fails_when_debug_mode_is_enabled_in_production(): void
     {
         // Debug mode renders stack traces and configuration into HTTP responses.
         config()->set('app.debug', true);
@@ -90,7 +91,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenTheCacheStoreIsPerContainer(): void
+    public function it_fails_when_the_cache_store_is_per_container(): void
     {
         // The silent one: a file cache "works" in a scaled deployment while
         // atomic locks and onOneServer() scheduling quietly guard nothing.
@@ -101,7 +102,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsOnASilentlyDowngradingDatabaseSslMode(): void
+    public function it_fails_on_a_silently_downgrading_database_ssl_mode(): void
     {
         // `prefer` negotiates TLS and falls back to plaintext with no trace.
         config()->set('database.connections.pgsql.sslmode', 'prefer');
@@ -111,7 +112,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenTheWorkerTimeoutCanOutliveTheQueueRetryWindow(): void
+    public function it_fails_when_the_worker_timeout_can_outlive_the_queue_retry_window(): void
     {
         // timeout >= retry_after means the queue hands the job to a second worker
         // while the first is still running it.
@@ -123,7 +124,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenRedisTlsPeerVerificationIsDisabled(): void
+    public function it_fails_when_redis_tls_peer_verification_is_disabled(): void
     {
         // config/database.php offers no way to reach this state, which is exactly
         // why the gate checks it: the only route here is a fork editing that file
@@ -140,7 +141,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenTheRedisTlsCaFileIsAbsentFromTheContainer(): void
+    public function it_fails_when_the_redis_tls_ca_file_is_absent_from_the_container(): void
     {
         // The realistic TLS misconfiguration: REDIS_TLS_CA names a CA bundle that
         // was never mounted into the image. Without this check the container
@@ -158,7 +159,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenTheUploadDiskStoresObjectsPublicly(): void
+    public function it_fails_when_the_upload_disk_stores_objects_publicly(): void
     {
         // Regression guard: this was skipped by disk NAME, so selecting the
         // deliberately-public `public` disk as the upload target passed the check
@@ -170,7 +171,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itFailsWhenPassportSigningKeysAreAbsent(): void
+    public function it_fails_when_passport_signing_keys_are_absent(): void
     {
         config()->set('passport.private_key', null);
         config()->set('passport.public_key', null);
@@ -197,7 +198,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itWarnsWhenTheApiDocsFlagIsSetInProduction(): void
+    public function it_warns_when_the_api_docs_flag_is_set_in_production(): void
     {
         // Not a failure: the middleware denies production unconditionally, so the flag exposes
         // nothing. It is worth saying out loud because an operator who set it believes the docs
@@ -210,7 +211,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itWarnsWhenNoProxyIsTrustedInProduction(): void
+    public function it_warns_when_no_proxy_is_trusted_in_production(): void
     {
         // Not a failure: trusting nothing is the safe state for a container exposed directly. It
         // warns because behind a load balancer the symptom is subtle, and the message must name
@@ -226,7 +227,7 @@ class CheckConfigCommandFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itWarnsWhenTheApiDocsCredentialIsOnlyHalfConfigured(): void
+    public function it_warns_when_the_api_docs_credential_is_only_half_configured(): void
     {
         // The staging shape: not production, flag on, password never injected. It fails closed,
         // so this stays a warning — but the 403 it produces is indistinguishable from the one an
@@ -239,5 +240,4 @@ class CheckConfigCommandFeatureTest extends TestCase
         self::assertSame(1, Artisan::call('app:check-config', ['--strict' => true]));
         self::assertStringContainsString('API_DOCS_PASSWORD', Artisan::output());
     }
-
 }

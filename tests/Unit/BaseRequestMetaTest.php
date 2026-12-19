@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
-use App\Exceptions\BadRequestException;
-use App\Http\Requests\ActivityLogRequest;
+use App\Http\Requests\ActivityLogFilterRequest;
 use App\Http\Requests\BaseRequest;
 use App\Http\Requests\GenericRequest;
-use App\Http\Requests\UserRequest;
+use App\Http\Requests\UserFilterRequest;
+use Illuminate\Validation\ValidationException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -17,14 +19,11 @@ use Tests\TestCase;
  */
 class BaseRequestMetaTest extends TestCase
 {
-
     /**
      * Build a request of the given class carrying the given query.
      *
-     * @param class-string<BaseRequest> $requestClass
-     * @param array<string, mixed> $query
-     *
-     * @return BaseRequest
+     * @param  class-string<BaseRequest>  $requestClass
+     * @param  array<string, mixed>  $query
      */
     private function makeRequest(string $requestClass, array $query): BaseRequest
     {
@@ -32,29 +31,23 @@ class BaseRequestMetaTest extends TestCase
     }
 
     /**
-     * Assert that reading the value throws the 400 envelope's exception with the given message.
-     *
-     * @param callable $read
-     * @param string $message
-     *
-     * @return void
+     * Assert that reading the value fails validation on the given field with the given message.
      */
-    private function assertRejected(callable $read, string $message): void
+    private function assertRejected(callable $read, string $field, string $message): void
     {
         try {
             $read();
-        } catch (BadRequestException $exception) {
-            self::assertSame($message, $exception->getMessage());
-            self::assertSame(400, $exception->getCode());
+        } catch (ValidationException $exception) {
+            self::assertSame([$field => [$message]], $exception->errors());
 
             return;
         }
 
-        self::fail("Expected a BadRequestException: {$message}");
+        self::fail("Expected a ValidationException: {$message}");
     }
 
     #[Test]
-    public function noRelationsAreLoadedWhenNoneAreRequested(): void
+    public function no_relations_are_loaded_when_none_are_requested(): void
     {
         self::assertSame([], $this->makeRequest(GenericRequest::class, [])->getRelations());
         self::assertSame([], $this->makeRequest(GenericRequest::class, ['relations' => ''])->getRelations());
@@ -62,11 +55,11 @@ class BaseRequestMetaTest extends TestCase
     }
 
     #[Test]
-    public function anAllowedRelationIsReturnedByName(): void
+    public function an_allowed_relation_is_returned_by_name(): void
     {
-        self::assertSame(['causer'], $this->makeRequest(ActivityLogRequest::class, ['relations' => 'causer'])->getRelations());
-        self::assertSame(['causer'], $this->makeRequest(ActivityLogRequest::class, ['relations' => ['causer']])->getRelations());
-        self::assertSame(['causer'], $this->makeRequest(ActivityLogRequest::class, ['relations' => 'causer|causer'])->getRelations());
+        self::assertSame(['causer'], $this->makeRequest(ActivityLogFilterRequest::class, ['relations' => 'causer'])->getRelations());
+        self::assertSame(['causer'], $this->makeRequest(ActivityLogFilterRequest::class, ['relations' => ['causer']])->getRelations());
+        self::assertSame(['causer'], $this->makeRequest(ActivityLogFilterRequest::class, ['relations' => 'causer|causer'])->getRelations());
     }
 
     /**
@@ -76,34 +69,34 @@ class BaseRequestMetaTest extends TestCase
     {
         return [
             'real relation, not allowed by default' => [GenericRequest::class, 'createdByUser'],
-            'real relation, not allowed for users' => [UserRequest::class, 'roles'],
-            'unknown name' => [ActivityLogRequest::class, 'doesNotExist'],
-            'model method that is not a relation' => [ActivityLogRequest::class, 'save'],
+            'real relation, not allowed for users' => [UserFilterRequest::class, 'roles'],
+            'unknown name' => [ActivityLogFilterRequest::class, 'doesNotExist'],
+            'model method that is not a relation' => [ActivityLogFilterRequest::class, 'save'],
             'another model method' => [GenericRequest::class, 'newQuery'],
-            'nested path' => [ActivityLogRequest::class, 'causer.roles'],
-            'column suffix' => [ActivityLogRequest::class, 'causer:id,email'],
+            'nested path' => [ActivityLogFilterRequest::class, 'causer.roles'],
+            'column suffix' => [ActivityLogFilterRequest::class, 'causer:id,email'],
             'column suffix with an alias' => [GenericRequest::class, 'createdByUser:id,password as address'],
-            'case variant' => [ActivityLogRequest::class, 'Causer'],
-            'allowed name padded' => [ActivityLogRequest::class, ' causer'],
-            'one bad name among good ones' => [ActivityLogRequest::class, 'causer|subject'],
-            'empty segment' => [ActivityLogRequest::class, 'causer|'],
-            'array with a non-string' => [ActivityLogRequest::class, [['causer']]],
-            'keyed array' => [ActivityLogRequest::class, ['causer' => 'save']],
+            'case variant' => [ActivityLogFilterRequest::class, 'Causer'],
+            'allowed name padded' => [ActivityLogFilterRequest::class, ' causer'],
+            'one bad name among good ones' => [ActivityLogFilterRequest::class, 'causer|subject'],
+            'empty segment' => [ActivityLogFilterRequest::class, 'causer|'],
+            'array with a non-string' => [ActivityLogFilterRequest::class, [['causer']]],
+            'keyed array' => [ActivityLogFilterRequest::class, ['causer' => 'save']],
         ];
     }
 
     #[Test]
     #[DataProvider('disallowedRelations')]
-    public function aRelationOutsideTheAllowlistIsRejected(string $requestClass, mixed $relations): void
+    public function a_relation_outside_the_allowlist_is_rejected(string $requestClass, mixed $relations): void
     {
         $request = $this->makeRequest($requestClass, ['relations' => $relations]);
 
-        $this->assertRejected(fn () => $request->getRelations(), 'The requested relation is not supported.');
-        $this->assertRejected(fn () => $request->getMetaData(), 'The requested relation is not supported.');
+        $this->assertRejected(fn () => $request->getRelations(), 'relations', 'The requested relation is not supported.');
+        $this->assertRejected(fn () => $request->getMetaData(), 'relations', 'The requested relation is not supported.');
     }
 
     #[Test]
-    public function allColumnsAreSelectedWhenNoneAreRequested(): void
+    public function all_columns_are_selected_when_none_are_requested(): void
     {
         self::assertSame(['*'], $this->makeRequest(GenericRequest::class, [])->getColumns());
         self::assertSame(['*'], $this->makeRequest(GenericRequest::class, [])->getMetaData()->columns);
@@ -124,16 +117,16 @@ class BaseRequestMetaTest extends TestCase
 
     #[Test]
     #[DataProvider('columnSelections')]
-    public function columnSelectionIsRejected(mixed $columns): void
+    public function column_selection_is_rejected(mixed $columns): void
     {
-        $request = $this->makeRequest(UserRequest::class, ['columns' => $columns]);
+        $request = $this->makeRequest(UserFilterRequest::class, ['columns' => $columns]);
 
-        $this->assertRejected(fn () => $request->getColumns(), 'Column selection is not supported.');
-        $this->assertRejected(fn () => $request->getMetaData(), 'Column selection is not supported.');
+        $this->assertRejected(fn () => $request->getColumns(), 'columns', 'Column selection is not supported.');
+        $this->assertRejected(fn () => $request->getMetaData(), 'columns', 'Column selection is not supported.');
     }
 
     #[Test]
-    public function sortingDefaultsToNewestFirst(): void
+    public function sorting_defaults_to_newest_first(): void
     {
         $meta = $this->makeRequest(GenericRequest::class, [])->getMetaData();
 
@@ -147,9 +140,9 @@ class BaseRequestMetaTest extends TestCase
     }
 
     #[Test]
-    public function anAllowedSortFieldAndDirectionAreAccepted(): void
+    public function an_allowed_sort_field_and_direction_are_accepted(): void
     {
-        $meta = $this->makeRequest(UserRequest::class, ['sortField' => 'last_name', 'sortDirection' => 'ASC'])->getMetaData();
+        $meta = $this->makeRequest(UserFilterRequest::class, ['sortField' => 'last_name', 'sortDirection' => 'ASC'])->getMetaData();
 
         self::assertSame('last_name', $meta->sortField);
         self::assertSame('asc', $meta->sortDirection);
@@ -161,22 +154,22 @@ class BaseRequestMetaTest extends TestCase
     public static function disallowedSortFields(): array
     {
         return [
-            'hidden column' => [UserRequest::class, 'password'],
+            'hidden column' => [UserFilterRequest::class, 'password'],
             'column of another resource' => [GenericRequest::class, 'last_name'],
-            'unknown column' => [UserRequest::class, 'doesNotExist'],
-            'qualified column' => [UserRequest::class, 'users.last_name'],
-            'expression' => [UserRequest::class, 'last_name desc, id'],
-            'array' => [UserRequest::class, ['last_name']],
+            'unknown column' => [UserFilterRequest::class, 'doesNotExist'],
+            'qualified column' => [UserFilterRequest::class, 'users.last_name'],
+            'expression' => [UserFilterRequest::class, 'last_name desc, id'],
+            'array' => [UserFilterRequest::class, ['last_name']],
         ];
     }
 
     #[Test]
     #[DataProvider('disallowedSortFields')]
-    public function aSortFieldOutsideTheAllowlistIsRejected(string $requestClass, mixed $sortField): void
+    public function a_sort_field_outside_the_allowlist_is_rejected(string $requestClass, mixed $sortField): void
     {
         $request = $this->makeRequest($requestClass, ['sortField' => $sortField]);
 
-        $this->assertRejected(fn () => $request->getSortField(), 'The requested sort field is not supported.');
+        $this->assertRejected(fn () => $request->getSortField(), 'sortField', 'The requested sort field is not supported.');
     }
 
     /**
@@ -193,21 +186,20 @@ class BaseRequestMetaTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidSortDirections')]
-    public function aSortDirectionOtherThanAscOrDescIsRejected(mixed $sortDirection): void
+    public function a_sort_direction_other_than_asc_or_desc_is_rejected(mixed $sortDirection): void
     {
         $request = $this->makeRequest(GenericRequest::class, ['sortDirection' => $sortDirection]);
 
-        $this->assertRejected(fn () => $request->getSortDirection(), 'The sort direction must be asc or desc.');
+        $this->assertRejected(fn () => $request->getSortDirection(), 'sortDirection', 'The sort direction must be asc or desc.');
     }
 
     #[Test]
-    public function aWriteIgnoresRelationsColumnsAndSorting(): void
+    public function a_write_ignores_relations_columns_and_sorting(): void
     {
-        $meta = UserRequest::create('/', 'POST', ['relations' => 'tokens', 'columns' => 'x', 'sortField' => 'password'])->getMetaData();
+        $meta = UserFilterRequest::create('/', 'POST', ['relations' => 'tokens', 'columns' => 'x', 'sortField' => 'password'])->getMetaData();
 
         self::assertSame([], $meta->relations);
         self::assertSame(['*'], $meta->columns);
         self::assertSame('created_at', $meta->sortField);
     }
-
 }

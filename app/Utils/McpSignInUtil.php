@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 use Illuminate\Http\Request;
@@ -19,7 +21,6 @@ use Illuminate\Support\Facades\Cache;
  */
 class McpSignInUtil
 {
-
     /**
      * How long a sign-in may wait on the consent page, in minutes (the same window as nestjs-api's).
      */
@@ -32,10 +33,6 @@ class McpSignInUtil
 
     /**
      * Record that this browser just signed in.
-     *
-     * @param Request $request
-     *
-     * @return void
      */
     public static function recordSignIn(Request $request): void
     {
@@ -44,10 +41,6 @@ class McpSignInUtil
 
     /**
      * Record that the user's access was just revoked.
-     *
-     * @param int $userId
-     *
-     * @return void
      */
     public static function recordRevocation(int $userId): void
     {
@@ -59,35 +52,25 @@ class McpSignInUtil
      *
      * A revocation in the same second as the sign-in counts against it: when the order cannot be told, the
      * sign-in loses.
-     *
-     * @param Request $request
-     * @param int $userId
-     *
-     * @return bool
      */
     public static function isSignInStillValid(Request $request, int $userId): bool
     {
         $signedInAt = $request->session()->get(self::SESSION_KEY);
 
-        if (!is_int($signedInAt) || $signedInAt < now()->subMinutes(self::SIGN_IN_WINDOW_MINUTES)->getTimestamp()) {
+        if (! is_int($signedInAt) || $signedInAt < now()->subMinutes(self::SIGN_IN_WINDOW_MINUTES)->getTimestamp()) {
             return false;
         }
 
         $revokedAt = Cache::get(self::revocationKey($userId));
 
-        return !is_int($revokedAt) || $revokedAt < $signedInAt;
+        return ! is_int($revokedAt) || $revokedAt < $signedInAt;
     }
 
     /**
      * The cache key of a user's latest revocation time.
-     *
-     * @param int $userId
-     *
-     * @return string
      */
     private static function revocationKey(int $userId): string
     {
         return "mcp-oauth:revoked-at:{$userId}";
     }
-
 }

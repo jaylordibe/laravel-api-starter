@@ -1,13 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Constants;
 
 class DatabaseTableConstant
 {
-
     const string USERS = 'users';
-    const string APP_VERSIONS = 'app_versions';
-    const string DEVICE_TOKENS = 'device_tokens';
-    const string JOB_STATUSES = 'job_statuses';
 
+    const string APP_VERSIONS = 'app_versions';
+
+    const string DEVICE_TOKENS = 'device_tokens';
+
+    const string JOB_STATUSES = 'job_statuses';
 }

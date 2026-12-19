@@ -43,7 +43,7 @@ class XFeatureTest extends TestCase
     private string $resource = '/api/<resources>';
 
     #[Test]
-    public function testCreate(): void
+    public function test_create(): void
     {
         $this->actingAsSystemAdmin();
         $payload = [ /* build via factories for FK ids */ ];
@@ -65,6 +65,6 @@ class XFeatureTest extends TestCase
 Conventions:
 - Mark tests with the **`#[Test]` attribute**.
 - Use **model factories** for setup (incl. FK ids: `X::factory()->create()->id`); `fake()` for values; enum values via `fake()->randomElement(SomeEnum::cases())->value`.
-- Assert with `assertCreated()` / `assertOk()` + `assertJson([...])` (subset) or `assertJsonStructure([...])` (paginated lists expose `data`/`links`/`meta`).
-- **Errors** (thrown `BadRequestException` / validation / `ProcessingException`) all return `{"success": false, "message": ...}` — assert on `success`/`message`, not an `error` key. `getById` on a missing record is a 400, not 200.
+- Assert with `assertCreated()` / `assertOk()` + `assertJson(['data' => [...]])` (a single record is wrapped in `data`) or `assertJsonStructure(['data', 'links', 'meta'])` for a list; a delete is `assertNoContent()`.
+- **Errors** are Laravel's: a rejected input is `assertUnprocessable()->assertJsonValidationErrors(['field' => 'message'])`; a missing record `assertNotFound()->assertExactJson(['message' => 'Record not found.'])`. The test env runs with `APP_DEBUG=true`, so a framework-rendered 403/409/500 body also carries the trace there — assert those with `assertJsonPath('message', ...)`, not `assertExactJson`.
 - BigDecimal fields serialize as numbers/strings — assert on the value the API returns, don't recompute with float math.

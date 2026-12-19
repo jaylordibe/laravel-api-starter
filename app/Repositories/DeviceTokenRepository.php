@@ -1,28 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use App\Data\DeviceTokenData;
 use App\Data\DeviceTokenFilterData;
 use App\Models\DeviceToken;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class DeviceTokenRepository
 {
-
     /**
      * Save device token.
-     *
-     * @param DeviceTokenData $deviceTokenData
-     * @param DeviceToken|null $deviceToken
-     *
-     * @return DeviceToken|null
      */
-    public function save(DeviceTokenData $deviceTokenData, ?DeviceToken $deviceToken = null): ?DeviceToken
+    public function save(DeviceTokenData $deviceTokenData, ?DeviceToken $deviceToken = null): DeviceToken
     {
         // The owner is set once, on create. An update never moves a device token to another user.
         if (empty($deviceToken)) {
-            $deviceToken = new DeviceToken();
+            $deviceToken = new DeviceToken;
             $deviceToken->user_id = $deviceTokenData->userId;
         }
 
@@ -37,37 +34,21 @@ class DeviceTokenRepository
     }
 
     /**
-     * Find a device token by id, among the given user's own tokens only.
+     * Find one of the given user's own device tokens, or fail with a 404. Another user's token is
+     * indistinguishable from a missing one.
      *
-     * @param int $id
-     * @param int $userId
-     * @param array $relations
-     * @param array $columns
+     * @param  array<int, string>  $relations
      *
-     * @return DeviceToken|null
+     * @throws ModelNotFoundException<DeviceToken>
      */
-    public function findById(int $id, int $userId, array $relations = [], array $columns = ['*']): ?DeviceToken
+    public function findOrFail(int $id, int $userId, array $relations = []): DeviceToken
     {
-        return DeviceToken::with($relations)->where('id', $id)->where('user_id', $userId)->first($columns);
-    }
-
-    /**
-     * Checks if the given user owns a device token with this id.
-     *
-     * @param int $id
-     * @param int $userId
-     *
-     * @return bool
-     */
-    public function exists(int $id, int $userId): bool
-    {
-        return DeviceToken::where('id', $id)->where('user_id', $userId)->exists();
+        return DeviceToken::with($relations)->where('user_id', $userId)->findOrFail($id);
     }
 
     /**
      * Get paginated device tokens.
      *
-     * @param DeviceTokenFilterData $deviceTokenFilterData
      *
      * @return LengthAwarePaginator<DeviceToken>
      */
@@ -75,23 +56,23 @@ class DeviceTokenRepository
     {
         $deviceTokenBuilder = DeviceToken::query()->where('user_id', $deviceTokenFilterData->userId);
 
-        if (!empty($deviceTokenFilterData->meta->relations)) {
+        if (! empty($deviceTokenFilterData->meta->relations)) {
             $deviceTokenBuilder->with($deviceTokenFilterData->meta->relations);
         }
 
-        if (!empty($deviceTokenFilterData->appPlatform)) {
+        if (! empty($deviceTokenFilterData->appPlatform)) {
             $deviceTokenBuilder->where('app_platform', $deviceTokenFilterData->appPlatform);
         }
 
-        if (!empty($deviceTokenFilterData->deviceType)) {
+        if (! empty($deviceTokenFilterData->deviceType)) {
             $deviceTokenBuilder->where('device_type', $deviceTokenFilterData->deviceType);
         }
 
-        if (!empty($deviceTokenFilterData->deviceOs)) {
+        if (! empty($deviceTokenFilterData->deviceOs)) {
             $deviceTokenBuilder->where('device_os', $deviceTokenFilterData->deviceOs);
         }
 
-        if (!empty($deviceTokenFilterData->meta->sortField)) {
+        if (! empty($deviceTokenFilterData->meta->sortField)) {
             $deviceTokenBuilder->orderBy($deviceTokenFilterData->meta->sortField, $deviceTokenFilterData->meta->sortDirection);
         }
 
@@ -99,16 +80,10 @@ class DeviceTokenRepository
     }
 
     /**
-     * Delete one of the given user's device tokens.
-     *
-     * @param int $id
-     * @param int $userId
-     *
-     * @return bool
+     * Delete a device token.
      */
-    public function delete(int $id, int $userId): bool
+    public function delete(DeviceToken $deviceToken): void
     {
-        return (bool) $this->findById($id, $userId)?->delete();
+        $deviceToken->delete();
     }
-
 }

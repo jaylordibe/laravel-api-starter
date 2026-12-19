@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests;
 
 use App\Data\SignUpUserData;
@@ -9,11 +11,8 @@ use Illuminate\Validation\Rule;
 
 class SignUpUserRequest extends BaseRequest
 {
-
     /**
      * Prepare the data for validation. Emails are stored lower-cased (User::email), so compare them that way.
-     *
-     * @return void
      */
     protected function prepareForValidation(): void
     {
@@ -24,8 +23,6 @@ class SignUpUserRequest extends BaseRequest
 
     /**
      * Get the validation rules that apply to the request.
-     *
-     * @return array
      */
     public function rules(): array
     {
@@ -35,14 +32,12 @@ class SignUpUserRequest extends BaseRequest
             'email' => ['required', ...self::EMAIL_RULES, Rule::unique(User::class, 'email')],
             'phoneNumber' => ['required', 'string'],
             'password' => ['required', 'string', 'min:8'],
-            'passwordConfirmation' => ['required', 'same:password', 'min:8']
+            'passwordConfirmation' => ['required', 'same:password', 'min:8'],
         ];
     }
 
     /**
      * Get the error messages for the defined validation rules.
-     *
-     * @return array
      */
     public function messages(): array
     {
@@ -51,18 +46,15 @@ class SignUpUserRequest extends BaseRequest
 
     /**
      * Convert request to data.
-     *
-     * @return SignUpUserData
      */
     public function toData(): SignUpUserData
     {
         return new SignUpUserData(
-            firstName: $this->string('firstName'),
-            lastName: $this->string('lastName'),
-            email: $this->string('email'),
-            phoneNumber: $this->string('phoneNumber'),
-            password: $this->string('password')
+            firstName: $this->string('firstName')->toString(),
+            lastName: $this->string('lastName')->toString(),
+            email: $this->string('email')->toString(),
+            phoneNumber: $this->string('phoneNumber')->toString(),
+            password: $this->string('password')->toString()
         );
     }
-
 }

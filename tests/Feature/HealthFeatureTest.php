@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\DB;
@@ -15,9 +17,8 @@ use Tests\TestCase;
  */
 class HealthFeatureTest extends TestCase
 {
-
     #[Test]
-    public function livenessAnswersWithoutAuthentication(): void
+    public function liveness_answers_without_authentication(): void
     {
         // Laravel's built-in health route, registered in bootstrap/app.php. It is
         // the LIVENESS probe: failing it gets the container killed, so it must
@@ -26,7 +27,7 @@ class HealthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function readinessReportsEveryDependencyWhenHealthy(): void
+    public function readiness_reports_every_dependency_when_healthy(): void
     {
         // The suite runs against a real database and Redis, so a green run here
         // means the probe actually exercised both.
@@ -34,7 +35,6 @@ class HealthFeatureTest extends TestCase
 
         $response->assertOk()
             ->assertJson([
-                'success' => true,
                 'status' => 'ready',
                 'checks' => [
                     'database' => true,
@@ -44,7 +44,7 @@ class HealthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function readinessRequiresNoAuthentication(): void
+    public function readiness_requires_no_authentication(): void
     {
         // A 401 here would make every platform health check fail and the
         // deployment never come into service.
@@ -52,16 +52,15 @@ class HealthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function readinessDisclosesNothingBeyondBooleanChecks(): void
+    public function readiness_discloses_nothing_beyond_boolean_checks(): void
     {
         // This endpoint is unauthenticated by necessity, and a dependency error
         // message is one of the easiest ways to hand out internal hostnames,
         // ports and software versions.
         $payload = $this->getJson('/api/health/ready')->json();
 
-        // `message` keeps the readiness body inside the ONE error envelope
-        // docs/api-contract.md mandates; `status` and `checks` are additive.
-        self::assertSame(['success', 'message', 'status', 'checks'], array_keys($payload));
+        // `message` keeps a 503 inside the API's one error shape; `status` and `checks` are additive.
+        self::assertSame(['message', 'status', 'checks'], array_keys($payload));
 
         foreach ($payload['checks'] as $name => $result) {
             self::assertIsBool($result, "Check [{$name}] must expose a boolean and nothing else.");
@@ -69,7 +68,7 @@ class HealthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function readinessReports503AndFlagsTheFailedDependency(): void
+    public function readiness_reports503_and_flags_the_failed_dependency(): void
     {
         // Driven by a genuinely unreachable database rather than a facade mock:
         // the probe's internals (transaction + SET LOCAL + select) are an
@@ -79,7 +78,6 @@ class HealthFeatureTest extends TestCase
             $this->getJson('/api/health/ready')
                 ->assertStatus(503)
                 ->assertJson([
-                    'success' => false,
                     'status' => 'unavailable',
                     'checks' => ['database' => false],
                 ]);
@@ -87,7 +85,7 @@ class HealthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function readinessDisclosesNothingWhenADependencyIsDown(): void
+    public function readiness_discloses_nothing_when_a_dependency_is_down(): void
     {
         // The disclosure assertion has to run on the FAILING path — a driver
         // error is one of the easiest ways to hand out internal hostnames,
@@ -101,7 +99,7 @@ class HealthFeatureTest extends TestCase
             self::assertStringNotContainsString((string) config('database.connections.pgsql.host'), $body);
 
             $payload = json_decode($body, true);
-            self::assertSame(['success', 'message', 'status', 'checks'], array_keys($payload));
+            self::assertSame(['message', 'status', 'checks'], array_keys($payload));
 
             foreach ($payload['checks'] as $name => $result) {
                 self::assertIsBool($result, "Check [{$name}] must expose a boolean even when failing.");
@@ -112,10 +110,6 @@ class HealthFeatureTest extends TestCase
     /**
      * Run a callback with the database connection pointed at a closed port, then
      * restore it.
-     *
-     * @param callable $callback
-     *
-     * @return void
      */
     private function withUnreachableDatabase(callable $callback): void
     {
@@ -136,7 +130,7 @@ class HealthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function readinessIsNotPlacedBehindARedisBackedRateLimiter(): void
+    public function readiness_is_not_placed_behind_a_redis_backed_rate_limiter(): void
     {
         // The limiter resolves through the default cache store, which production
         // requires to be Redis — so a throttle here would throw during the exact
@@ -157,7 +151,7 @@ class HealthFeatureTest extends TestCase
     }
 
     #[Test]
-    public function readinessIsNotCoupledToWorkerHealth(): void
+    public function readiness_is_not_coupled_to_worker_health(): void
     {
         // Horizon is not running during the test suite. Readiness must still pass:
         // folding queue health into API readiness would pull every API replica out
@@ -166,5 +160,4 @@ class HealthFeatureTest extends TestCase
             ->assertOk()
             ->assertJsonMissingPath('checks.horizon');
     }
-
 }

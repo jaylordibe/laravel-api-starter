@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Repositories;
 
 use Laravel\Passport\Bridge\RefreshTokenRepository;
@@ -11,17 +13,11 @@ use Laravel\Passport\Passport;
  */
 class SingleUseRefreshTokenRepository extends RefreshTokenRepository
 {
-
     /**
      * Claim the refresh token: `false` (not revoked) for exactly one caller, `true` for every other.
-     *
-     * @param string $tokenId
-     *
-     * @return bool
      */
     public function isRefreshTokenRevoked(string $tokenId): bool
     {
         return Passport::refreshToken()->newQuery()->whereKey($tokenId)->where('revoked', false)->update(['revoked' => true]) === 0;
     }
-
 }

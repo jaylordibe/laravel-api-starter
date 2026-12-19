@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests;
 
 use Illuminate\Testing\TestResponse;
@@ -15,11 +17,8 @@ use Symfony\Component\HttpFoundation\Cookie;
  */
 trait SignsInMcpClients
 {
-
     /**
      * The loopback redirect a native client such as Claude Code registers.
-     *
-     * @var string
      */
     protected string $loopbackRedirect = 'http://localhost:9876/callback';
 
@@ -33,9 +32,7 @@ trait SignsInMcpClients
     /**
      * Register an MCP client and return its client id.
      *
-     * @param array<string, mixed> $metadata
-     *
-     * @return string
+     * @param  array<string, mixed>  $metadata
      */
     protected function registerMcpClient(array $metadata = []): string
     {
@@ -64,16 +61,11 @@ trait SignsInMcpClients
     /**
      * The authorization URL a client opens in the browser.
      *
-     * @param string $clientId
-     * @param string $challenge
-     * @param array<string, string> $extra
-     * @param string|null $redirectUri
-     *
-     * @return string
+     * @param  array<string, string>  $extra
      */
     protected function authorizationUrl(string $clientId, string $challenge, array $extra = [], ?string $redirectUri = null): string
     {
-        return '/oauth/authorize?' . http_build_query([
+        return '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $clientId,
             'redirect_uri' => $redirectUri ?? $this->loopbackRedirect,
@@ -88,11 +80,7 @@ trait SignsInMcpClients
     /**
      * A browser request: the browser's cookies go out, the response's cookies are kept.
      *
-     * @param string $method
-     * @param string $uri
-     * @param array<string, mixed> $data
-     *
-     * @return TestResponse
+     * @param  array<string, mixed>  $data
      */
     protected function browser(string $method, string $uri, array $data = []): TestResponse
     {
@@ -121,8 +109,6 @@ trait SignsInMcpClients
      * browser sends. Guards hold the store they were built with, routes keep the controller (and the guard
      * injected into it) from the previous request, and the redirector keeps its store, so all of them are
      * rebuilt after it.
-     *
-     * @return void
      */
     protected function freshRequestState(): void
     {
@@ -138,8 +124,6 @@ trait SignsInMcpClients
 
     /**
      * Start a fresh browser (no cookies).
-     *
-     * @return void
      */
     protected function newBrowser(): void
     {
@@ -149,9 +133,6 @@ trait SignsInMcpClients
     /**
      * Open the authorization URL, sign in, and stop on the consent page.
      *
-     * @param string $authorizationUrl
-     * @param string $identifier
-     * @param string $password
      *
      * @return TestResponse the consent page
      */
@@ -168,9 +149,6 @@ trait SignsInMcpClients
     /**
      * Answer the consent page.
      *
-     * @param TestResponse $consentPage
-     * @param string $clientId
-     * @param bool $approve
      *
      * @return TestResponse the redirect to the client
      */
@@ -188,7 +166,6 @@ trait SignsInMcpClients
     /**
      * The query parameters of a redirect to the client.
      *
-     * @param TestResponse $redirect
      *
      * @return array<string, string>
      */
@@ -204,9 +181,7 @@ trait SignsInMcpClients
     /**
      * Exchange a code at the token endpoint.
      *
-     * @param array<string, string> $fields
-     *
-     * @return TestResponse
+     * @param  array<string, string>  $fields
      */
     protected function exchangeCode(array $fields): TestResponse
     {
@@ -218,9 +193,7 @@ trait SignsInMcpClients
     /**
      * Use a refresh token at the token endpoint.
      *
-     * @param array<string, string> $fields
-     *
-     * @return TestResponse
+     * @param  array<string, string>  $fields
      */
     protected function refreshTokens(array $fields): TestResponse
     {
@@ -232,8 +205,6 @@ trait SignsInMcpClients
     /**
      * The whole flow for a user: register, sign in, approve, exchange. Returns the token response.
      *
-     * @param string $identifier
-     * @param string $password
      *
      * @return array{access_token: string, refresh_token: string, client_id: string}
      */
@@ -261,5 +232,4 @@ trait SignsInMcpClients
             'client_id' => $clientId,
         ];
     }
-
 }

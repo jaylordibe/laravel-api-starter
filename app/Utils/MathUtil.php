@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 use Brick\Math\BigDecimal;
@@ -9,7 +11,6 @@ use Brick\Math\RoundingMode;
 
 class MathUtil
 {
-
     /**
      * Divides two numbers and returns the result as a BigDecimal.
      *
@@ -18,10 +19,7 @@ class MathUtil
      * loses digits before this method ever sees the value — silently, with no
      * error and no failing test. Pass a string, an int, or a BigNumber.
      *
-     * @param BigNumber|int|string $dividend
-     * @param BigNumber|int|string $divisor
      *
-     * @return BigDecimal
      * @throws MathException
      */
     public static function divide(BigNumber|int|string $dividend, BigNumber|int|string $divisor): BigDecimal
@@ -33,7 +31,6 @@ class MathUtil
             return BigDecimal::zero();
         }
 
-        return $dividend->dividedBy($divisor, 20, RoundingMode::DOWN);
+        return $dividend->dividedBy($divisor, 20, RoundingMode::Down);
     }
-
 }

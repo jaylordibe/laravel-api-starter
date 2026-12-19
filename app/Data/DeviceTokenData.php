@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Data;
 
 use App\Enums\AppPlatform;
@@ -8,7 +10,6 @@ use App\Enums\DeviceType;
 
 class DeviceTokenData extends BaseData
 {
-
     public function __construct(
         public int $userId,
         public string $token,
@@ -17,8 +18,7 @@ class DeviceTokenData extends BaseData
         public DeviceOs $deviceOs,
         public string $deviceOsVersion,
         ...$args
-    )
-    {
+    ) {
         parent::__construct(...$args);
     }
 

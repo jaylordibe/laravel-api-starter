@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Enums\AppPlatform;
@@ -11,7 +13,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class AppVersionFactory extends Factory
 {
-
     /**
      * Define the model's default state.
      *
@@ -25,8 +26,7 @@ class AppVersionFactory extends Factory
             'platform' => fake()->randomElement(AppPlatform::cases())->value,
             'release_date' => now(),
             'download_url' => fake()->url(),
-            'force_update' => fake()->boolean()
+            'force_update' => fake()->boolean(),
         ];
     }
-
 }

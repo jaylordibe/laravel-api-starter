@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Models\User;
@@ -25,18 +27,8 @@ use Laravel\Passport\Client;
  */
 class OAuthLoginController extends Controller
 {
-
-    /**
-     * The failure message for a wrong password and an unknown account alike, as REST sign-in answers.
-     */
-    private const string INVALID_CREDENTIALS = 'Invalid username or password';
-
     /**
      * Show the sign-in form.
-     *
-     * @param Request $request
-     *
-     * @return View
      */
     public function show(Request $request): View
     {
@@ -45,18 +37,14 @@ class OAuthLoginController extends Controller
 
     /**
      * Check the credentials, start the browser session and return to the authorization request.
-     *
-     * @param Request $request
-     *
-     * @return RedirectResponse
      */
     public function signIn(Request $request): RedirectResponse
     {
         $identifier = $request->input('identifier');
         $password = $request->input('password');
 
-        if (!is_string($identifier) || !is_string($password) || trim($identifier) === '' || $password === '') {
-            return $this->refuse(self::INVALID_CREDENTIALS);
+        if (! is_string($identifier) || ! is_string($password) || trim($identifier) === '' || $password === '') {
+            return $this->refuse(__('auth.failed'));
         }
 
         // Lower-cased to match the canonical form User stores, as AuthController::signIn does.
@@ -67,15 +55,15 @@ class OAuthLoginController extends Controller
         ];
         $guard = Auth::guard('web');
 
-        if (!$guard->validate($credentials)) {
-            return $this->refuse(self::INVALID_CREDENTIALS);
+        if (! $guard->validate($credentials)) {
+            return $this->refuse(__('auth.failed'));
         }
 
         /** @var User $user */
         $user = $guard->getProvider()->retrieveByCredentials($credentials);
 
         if (empty($user->email_verified_at)) {
-            return $this->refuse('Email not yet verified. Please check your email and verify.');
+            return $this->refuse('Your email address is not verified.');
         }
 
         $guard->login($user);
@@ -87,10 +75,6 @@ class OAuthLoginController extends Controller
 
     /**
      * Back to the form with the message, keeping the identifier.
-     *
-     * @param string $message
-     *
-     * @return RedirectResponse
      */
     private function refuse(string $message): RedirectResponse
     {
@@ -101,16 +85,12 @@ class OAuthLoginController extends Controller
 
     /**
      * The registered name of the client whose authorization request brought the browser here, or `null`.
-     *
-     * @param Request $request
-     *
-     * @return string|null
      */
     private function requestingClientName(Request $request): ?string
     {
         $intended = $request->session()->get('url.intended');
 
-        if (!is_string($intended)) {
+        if (! is_string($intended)) {
             return null;
         }
 
@@ -119,5 +99,4 @@ class OAuthLoginController extends Controller
 
         return is_string($clientId) ? Client::query()->find($clientId)?->name : null;
     }
-
 }

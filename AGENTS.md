@@ -3,24 +3,16 @@
 
 # Laravel Boost Guidelines
 
-The Laravel Boost guidelines are specifically curated by Laravel maintainers for this application. These guidelines should be followed closely to ensure the best experience when building Laravel applications.
-
 ## Foundational Context
 
-This application is a Laravel application and its main Laravel ecosystems package & versions are below. You are an expert with them all. Ensure you abide by these specific packages & versions.
+This application is a Laravel application running on PHP 8.5. Always use the APIs that match the installed major version of each package — do not assume a version.
 
-- php - 8.5
-- laravel/framework (LARAVEL) - v13
-- laravel/horizon (HORIZON) - v5
-- laravel/passport (PASSPORT) - v13
-- laravel/prompts (PROMPTS) - v0
-- laravel/boost (BOOST) - v2
-- laravel/mcp (MCP) - v0
-- phpunit/phpunit (PHPUNIT) - v12
+Before relying on a package's API, confirm its installed version:
+- PHP packages: run `composer show --direct` to list direct dependencies with versions, or `composer show <vendor/package>` for a single package.
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain — don't wait until you're stuck.
 
 ## Conventions
 
@@ -41,10 +33,6 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 - You must only create documentation files if explicitly requested by the user.
 
-## Replies
-
-- Be concise in your explanations - focus on what's important rather than explaining obvious details.
-
 === boost rules ===
 
 # Laravel Boost
@@ -59,7 +47,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Searching Documentation (IMPORTANT)
 
-- Always use `search-docs` before making code changes. Do not skip this step. It returns version-specific docs based on installed packages automatically.
+- Use `search-docs` before changes that depend on Laravel ecosystem APIs, behavior, configuration, or version-specific syntax. Skip it for copy-only edits and other changes where package documentation is irrelevant. Reuse sufficient results already in context instead of searching again.
 - Pass a `packages` array to scope results when you know which packages are relevant.
 - Use multiple broad, topic-based queries: `['rate limiting', 'routing rate limiting', 'routing']`. Expect the most relevant results first.
 - Do not add package names to queries because package info is already shared. Use `test resource table`, not `filament 4 test resource table`.
@@ -70,6 +58,10 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 2. Use `"quoted phrases"` for exact position matching: `"infinite scroll"` requires adjacent words in order.
 3. Combine words and phrases for mixed queries: `middleware "rate limit"`.
 4. Use multiple queries for OR logic: `queries=["authentication", "middleware"]`.
+
+## Project Rules
+
+- This project contains committed, area-grouped rules in `.ai/rules` when that directory exists, including path-scoped framework guidelines under `.ai/rules/boost`. Before you enter plan mode or create/edit any file, you MUST first: open @.ai/rules/index.md (it maps file globs to rule files), read every rule file whose globs cover the path(s) in scope, and run `grep -rin 'keyword' .ai/rules` to catch what a path match alone misses. Do not write code until you have read and are following every matching rule. If `.ai/rules` does not exist, continue without it.
 
 ## Artisan
 
@@ -104,8 +96,11 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Test Enforcement
 
-- Every change must be programmatically tested. Write a new test or update an existing test, then run the affected tests to make sure they pass.
-- Run the minimum number of tests needed to ensure code quality and speed. Use `php artisan test --compact` with a specific filename or filter.
+- Add or update tests for behavior and logic changes when a test provides meaningful regression coverage.
+- Pure copy, styling, and layout-only changes do not require new or updated tests.
+- When test coverage applies, run the affected tests and ensure they pass.
+- Test the changed behavior and its important failure modes, but do not add tests beyond them.
+- Read the `testing-best-practices` skill before writing tests.
 
 === laravel/core rules ===
 
@@ -133,23 +128,43 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Faker: Use methods such as `$this->faker->word()` or `fake()->randomDigit()`. Follow existing conventions whether to use `$this->faker` or `fake()`.
 - When creating tests, make use of `php artisan make:test [options] {name}` to create a feature test, and pass `--unit` to create a unit test. Most tests should be feature tests.
 
+=== laravel/v13 rules ===
+
+# Laravel 13
+
+- Use `search-docs` for version-specific Laravel documentation and code examples before changes that depend on Laravel APIs or behavior.
+- This project uses the streamlined Laravel 11+ structure: register middleware, exceptions, and routing in `bootstrap/app.php` and service providers in `bootstrap/providers.php`. There is no `app/Http/Kernel.php` or `app/Console/Kernel.php`, and commands in `app/Console/Commands/` auto-register.
+
+## Database
+
+- When modifying a column, the migration must include all of the attributes that were previously defined on the column. Otherwise, they will be dropped and lost.
+
+- Laravel allows limiting eagerly loaded records natively, without external packages: `$query->latest()->limit(10);`.
+
+### Models
+
+- Casts can and likely should be set in a `casts()` method on a model rather than the `$casts` property. Follow existing conventions from other models.
+
+=== pint/core rules ===
+
+# Laravel Pint Code Formatter
+
+- If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
+- Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
+
 === phpunit/core rules ===
 
 # PHPUnit
 
-- This application uses PHPUnit for testing. All tests must be written as PHPUnit classes. Use `php artisan make:test --phpunit {name}` to create a new test.
-- If you see a test using "Pest", convert it to PHPUnit.
-- Every time a test has been updated, run that singular test.
-- When the tests relating to your feature are passing, ask the user if they would like to also run the entire test suite to make sure everything is still passing.
-- Tests should cover all happy paths, failure paths, and edge cases.
-- You must not remove any tests or test files from the tests directory without approval. These are not temporary or helper files; these are core to the application.
+- This project uses PHPUnit. Create tests with `php artisan make:test --phpunit {name}`.
+- Do not include the test suite directory in `{name}`. Use `SomeFeatureTest`, not `Feature/SomeFeatureTest`.
+- Read the `testing-best-practices` skill for guidance on coverage, naming, structure, dependency isolation, and review.
 
 ## Running Tests
 
-- Run the minimal number of tests, using an appropriate filter, before finalizing.
-- To run all tests: `php artisan test --compact`.
-- To run all tests in a file: `php artisan test --compact tests/Feature/ExampleTest.php`.
-- To filter on a particular test name: `php artisan test --compact --filter=testName` (recommended after making a change to a related file).
+- Run the narrowest set of tests that covers the change. Pass a file path or `--filter=testName` to `php artisan test --compact`.
+- Rerun a test after each change to it.
+- Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
 
@@ -175,13 +190,22 @@ something most changes need; feature detail belongs in the code, its tests and
 ## Project
 
 Laravel 13 / PHP 8.5 **API starter template**: the base every new API is
-forked from, so a defect here propagates into every fork. Ships `User`
+created from, so a defect here propagates into every project created after it.
+Ships `User`
 (Passport auth), `AppVersion`, `DeviceToken`, `ActivityLog`, `JobStatus`,
 `Constant`.
 
 PostgreSQL; Redis queues via Horizon; Passport bearer tokens; Spatie
 `laravel-permission`, `laravel-activitylog`, `laravel-data`; `brick/math`;
 `dedoc/scramble` for OpenAPI. Composer, `composer.lock` committed.
+
+**A template, not a deployed project, so it is always current.** A project
+created from it moves forward on its own and never takes later template
+changes. There are no deployed copies to upgrade and no consumers: never weigh
+backward compatibility, mixed versions, deploy order, upgrade notes or an
+existing database's migration history here. A schema change edits the migration
+that creates the table, never a new forward migration; a contract change just
+changes the contract.
 
 Everything runs in Docker. Most commands run inside the
 `${SERVICE_NAME}-api` container (`laravel-api` by default):
@@ -193,18 +217,19 @@ production use different images; `DEPLOYMENT.md` owns the runtime contract.
 | Purpose | Command | Notes |
 |---|---|---|
 | Install | `composer install` | In container |
-| Lint / format check | `php artisan app:format --check` | Evidence is `--check` |
-| Format (apply) | `php artisan app:format` | Mandatory closing step on every change |
+| Lint / format check | `vendor/bin/pint --test` | Evidence is `--test` |
+| Format (apply) | `vendor/bin/pint` | Mandatory closing step on every change |
+| Static analysis | `vendor/bin/phpstan analyse` | Larastan, `phpstan.neon` (level 5, no baseline) |
 | Unit + feature tests | `php artisan test --parallel` | In container |
 | Full test run (host) | `./test.sh` | `--parallel`; each worker migrates + seeds its own DB (`RefreshDatabase`) |
 | Single test (host) | `./test.sh <Filter> <path/to/Test.php>` | |
 | CI flavour (host) | `./test-pipeline.sh` | What `.github/workflows/test.yml` runs |
-| Migration status | `php artisan migrate:status` | Read-only; applying is human-owned |
+| Migrations | `php artisan migrate` / `migrate:status` | Applying pending migrations is allowed; `migrate:fresh`/`reset`/`refresh`/`rollback`, `--seed`, `db:wipe`, `db:seed` and `schema:dump` are denied (human-owned) |
 | Security scan | `composer audit` | |
 | Validate runtime config | `php artisan app:check-config` | Runs at container start |
 | Run locally (host) | `./start.sh` / `./stop.sh` | `fresh` / `reset` are destructive, human-owned |
 
-No build and no type check exist: `N/A`, never evidence.
+No build step exists: `N/A`, never evidence. Type checking is the static-analysis row.
 
 ## High-risk paths
 
@@ -225,8 +250,8 @@ reference; `User` adds auth. No alternate patterns.
 ```
 Route (routes/api.php)
   → Controller    thin; no business logic, no error branching
-    → Request     validates, builds typed Data         extends BaseRequest
-      → Service   all business rules; throws BadRequestException
+    → Request     authorizes, validates, builds typed Data   extends BaseRequest
+      → Service   all business rules; throws framework exceptions
         → Repository  all Eloquent/DB access (plain class, no base)
           → Model                                      extends BaseModel
   → Resource (App\Http\Resources\*) shapes the JSON
@@ -239,21 +264,28 @@ schedules in `routes/console.php`.
 ## Cross-cutting conventions
 
 - **Controllers:** `$request->toData()` / `toFilterData()` → service →
-  `ResponseUtil::resource(...)` or `ResponseUtil::success('...')`. Never
-  branch on service results. List/get handlers take `GenericRequest`.
-- **Requests:** read input via `BaseRequest` helpers, never raw
-  `$request->input()`. Enums use `Rule::enum()`.
+  `return new XResource(...)` or `XResource::collection(...)`; a delete
+  returns `response()->noContent()`. Never branch on service results. The
+  route id is the handler's `int` parameter, passed to the service.
+- **Requests:** three per resource: `CreateXRequest`, `UpdateXRequest`
+  (each with `authorize()`, which runs before validation) and
+  `XFilterRequest` for lists. `getById` and `delete` take `GenericRequest`;
+  `delete` checks its permission with `Gate::authorize()`. Read input via
+  `BaseRequest` helpers, never raw `$request->input()`. Enums use
+  `Rule::enum()`; uniqueness is a `Rule::unique()` rule.
 - **Data:** two per resource, `XData` and `XFilterData` (`extends BaseData`).
   `MetaData` is the universal query envelope.
-- **Services** return the payload directly (`?Model`, paginator, `Collection`,
-  `bool`, `void`).
-- **Errors:** throw `BadRequestException('message')` for any failure → HTTP
-  400 `{"success": false, "message": ...}`. Never add a result-object
-  pattern. Re-throw it before a generic `catch (Throwable)`.
+- **Services** return the payload directly (`Model`, paginator,
+  `Collection`, `void`) and take the record id explicitly on update/delete.
+  Repositories load with `findOrFail()`.
+- **Errors are Laravel's own.** A missing record is `ModelNotFoundException`
+  → 404 `{"message": "Record not found."}`; a rejected input or business
+  rule is `ValidationException::withMessages([field => message])` → 422
+  `{"message", "errors"}`; 401/403/409/429 are the framework's. There is no
+  `success` key. Never add a result-object pattern or a custom 400.
 - **Authorization:** non-public routes under `auth:api`; Spatie roles and
   permissions. Ownership scoping lives in repository queries only; there is
-  no global safety net. Constrain numeric ids with
-  `config('custom.numeric_regex')`.
+  no global safety net. Constrain numeric route ids with `->whereNumber()`.
 - **Models** extend `BaseModel` (soft deletes, audit stamps). `$fillable`
   stays empty; casts go in a `casts()` method; table names come from
   `DatabaseTableConstant`.
@@ -263,23 +295,27 @@ schedules in `routes/console.php`.
   `app/Utils/*Util.php`, integrations behind `app/Utils/<Domain>Util`.
   Never `env()` outside `config/`.
 - **Enums** are string-backed and `use EnumTrait`.
-- **Style:** camelCase methods including tests (`#[Test]`), no space after
-  `!`, method braces on their own line, blank line after a class `{` and
-  before `}`, type-hint everything, full PHPDoc. Run `app:format --check`
+- **Style:** Laravel Pint's `laravel` preset (`pint.json`), which also puts
+  `declare(strict_types=1);` in every PHP file; snake_case test methods
+  with `#[Test]`; type-hint everything, full PHPDoc. Run `vendor/bin/pint`
   after any `make:*` generator.
 - **OpenAPI is generated** by Scramble from rules, Resources and route
   middleware. Fix the code, never an annotation.
 
 ## Non-obvious invariants
 
-- **Format with `app:format`, never Pint.** Pint is deliberately not a
-  dependency. CI runs `--check`, never the fixing form.
+- **Strict types everywhere.** A scalar is
+  never coerced: pass `$request->string('x')->toString()`, not the
+  `Stringable`; a route id arrives as the handler's `int` parameter, exact
+  because the route is `whereNumber()`. Pint adds
+  the declaration. CI runs `pint --test` and `phpstan`, never a fixing form.
 - **The default list order is fixed at `created_at desc`** (`BaseRequest`). Changing it reorders every list response.
 - **A column-modifying migration restates every existing attribute**
   (`nullable`, `default`, length, ...) or it is silently dropped.
 - **No MySQL-only migration syntax**; use `->useCurrent()->useCurrentOnUpdate()`.
-- **`LIKE` is case-sensitive on PostgreSQL.** Use
-  `DatabaseUtil::caseInsensitiveLikeOperator()` / `containsPattern()`.
+- **`LIKE` is case-sensitive on PostgreSQL.** Search with `whereLike()`
+  (ILIKE there) and `DatabaseUtil::containsPattern()`, which escapes the
+  term's own wildcards.
 - **The image must not contain `bootstrap/cache/config.php`.** The
   `Dockerfile` caches views only; `docker/entrypoint.sh` caches config.
 - **`api` mode disables Horizon on purpose**; `all` is the single-container
@@ -288,24 +324,15 @@ schedules in `routes/console.php`.
   `config/trustedproxy.php`, which headers in `bootstrap/app.php`.
 - **Rate limits read `config('custom.rate_limits.*')`.** Defaults are the
   production floor; never raise them in a real environment.
-- **Don't type-hint concrete Requests on list/get handlers** without a plan;
-  it changes when validation runs.
+- **Authorization runs before validation.** Create/update permissions live
+  in the Form Request's `authorize()`, so a caller without them gets 403,
+  never the rules. A list's read scope stays in the service or repository.
 - **`.dockerignore` excluding `storage/*.key` is load-bearing** (also
   `storage/app`, `.env*`, `database/*.sqlite`).
 - **API docs are gated by `RestrictApiDocsAccess`**, not a gate: open in
   `local`, denied in `production`, Basic auth elsewhere.
 - **Destructive commands are denied in `.claude/settings.json`** in both host
   and container forms. Add a new artisan rule in every form.
-
-## Consumers
-
-| Consumer | Repository / location | Audience | Owner |
-|---|---|---|---|
-| application-security-framework | `../application-security-framework` (`.github/workflows/reference-apps.yml`) | Reference-app CI: clones this repo's default branch unpinned, boots it from `.env.example` and scans the generated OpenAPI document (`/docs/api.json`) | jaylordibe |
-
-A fork must replace this row with its real consumers before its first
-contract change. A contract change is done only when every consumer is
-updated or recorded as unaffected, with the deploy order stated.
 
 ## Deep references
 

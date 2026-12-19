@@ -62,8 +62,10 @@ COPY docker/php/opcache-production.ini ${PHP_INI_DIR}/conf.d/zz-opcache-producti
 # storage/ — never enter a distributable layer, but the `local` and `public`
 # disks still resolve their roots there at runtime.
 RUN mkdir -p \
+        storage/app/private \
         storage/app/public \
         storage/framework/cache/data \
+        storage/framework/cache/locks \
         storage/framework/sessions \
         storage/framework/views \
         storage/logs \

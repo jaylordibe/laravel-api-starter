@@ -1,53 +1,33 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
 use App\Data\AppVersionData;
 use App\Data\AppVersionFilterData;
 use App\Enums\AppPlatform;
-use App\Exceptions\BadRequestException;
 use App\Models\AppVersion;
 use App\Repositories\AppVersionRepository;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 class AppVersionService
 {
-
     public function __construct(
         private readonly AppVersionRepository $appVersionRepository
-    )
-    {
-    }
+    ) {}
 
     /**
-     * Create an app version.
-     *
-     * @param AppVersionData $appVersionData
-     *
-     * @return AppVersion|null
-     * @throws BadRequestException
+     * Create an app version. The version is unique per platform; the request validates that.
      */
-    public function create(AppVersionData $appVersionData): ?AppVersion
+    public function create(AppVersionData $appVersionData): AppVersion
     {
-        $isAppVersionExists = $this->appVersionRepository->existsByVersionAndPlatform($appVersionData->version, $appVersionData->platform);
-
-        if ($isAppVersionExists) {
-            throw new BadRequestException("App version {$appVersionData->version} for platform {$appVersionData->platform} already exists.");
-        }
-
-        $appVersion = $this->appVersionRepository->save($appVersionData);
-
-        if (empty($appVersion)) {
-            throw new BadRequestException('Failed to create app version.');
-        }
-
-        return $appVersion;
+        return $this->appVersionRepository->save($appVersionData);
     }
 
     /**
      * Get paginated app versions.
-     *
-     * @param AppVersionFilterData $appVersionFilterData
      *
      * @return LengthAwarePaginator<AppVersion>
      */
@@ -59,85 +39,44 @@ class AppVersionService
     /**
      * Get an app version by id.
      *
-     * @param int $id
-     * @param array $relations
+     * @param  array<int, string>  $relations
      *
-     * @return AppVersion|null
-     * @throws BadRequestException
+     * @throws ModelNotFoundException<AppVersion>
      */
-    public function getById(int $id, array $relations = []): ?AppVersion
+    public function getById(int $id, array $relations = []): AppVersion
     {
-        $appVersion = $this->appVersionRepository->findById($id, $relations);
-
-        if (empty($appVersion)) {
-            throw new BadRequestException('App version not found.');
-        }
-
-        return $appVersion;
+        return $this->appVersionRepository->findOrFail($id, $relations);
     }
 
     /**
-     * Update app version.
+     * Update an app version.
      *
-     * @param AppVersionData $appVersionData
-     *
-     * @return AppVersion|null
-     * @throws BadRequestException
+     * @throws ModelNotFoundException<AppVersion>
      */
-    public function update(AppVersionData $appVersionData): ?AppVersion
+    public function update(int $id, AppVersionData $appVersionData): AppVersion
     {
-        $appVersion = $this->appVersionRepository->findById($appVersionData->id);
+        $appVersion = $this->appVersionRepository->findOrFail($id);
 
-        if (empty($appVersion)) {
-            throw new BadRequestException('Failed to update app version.');
-        }
-
-        if ($appVersionData->version !== $appVersion->version || $appVersionData->platform !== $appVersion->platform) {
-            $isAppVersionExists = $this->appVersionRepository->existsByVersionAndPlatform($appVersionData->version, $appVersionData->platform);
-
-            if ($isAppVersionExists) {
-                throw new BadRequestException("App version {$appVersionData->version} for platform {$appVersionData->platform} already exists.");
-            }
-        }
-
-        $appVersion = $this->appVersionRepository->save($appVersionData, $appVersion);
-
-        if (empty($appVersion)) {
-            throw new BadRequestException('Failed to update app version.');
-        }
-
-        return $appVersion;
+        return $this->appVersionRepository->save($appVersionData, $appVersion);
     }
 
     /**
-     * Delete app version.
+     * Delete an app version.
      *
-     * @param int $id
-     *
-     * @return bool
-     * @throws BadRequestException
+     * @throws ModelNotFoundException<AppVersion>
      */
-    public function delete(int $id): bool
+    public function delete(int $id): void
     {
-        $isDeleted = $this->appVersionRepository->delete($id);
-
-        if (!$isDeleted) {
-            throw new BadRequestException('Failed to delete app version.');
-        }
-
-        return true;
+        $this->appVersionRepository->delete($this->appVersionRepository->findOrFail($id));
     }
 
     /**
-     * Get the latest app version.
+     * Get the latest app version for a platform.
      *
-     * @param AppPlatform $platform
-     *
-     * @return AppVersion|null
+     * @throws ModelNotFoundException<AppVersion>
      */
-    public function getLatest(AppPlatform $platform): ?AppVersion
+    public function getLatest(AppPlatform $platform): AppVersion
     {
         return $this->appVersionRepository->getLatest($platform);
     }
-
 }

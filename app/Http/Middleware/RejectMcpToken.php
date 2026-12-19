@@ -1,11 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
-use App\Utils\ResponseUtil;
+use App\Utils\McpTokenUtil;
 use Closure;
 use Illuminate\Http\Request;
-use App\Utils\McpTokenUtil;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -18,22 +19,15 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RejectMcpToken
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
         if (McpTokenUtil::isMcpToken($request->user()?->token())) {
-            return ResponseUtil::unauthorized();
+            return response()->json(['message' => 'Unauthenticated.'], Response::HTTP_UNAUTHORIZED);
         }
 
         return $next($request);
     }
-
 }

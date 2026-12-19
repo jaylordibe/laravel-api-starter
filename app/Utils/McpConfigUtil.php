@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 /**
@@ -9,7 +11,6 @@ namespace App\Utils;
  */
 class McpConfigUtil
 {
-
     /**
      * Hosts a native client's loopback redirect listens on (RFC 8252 §7.3).
      *
@@ -22,7 +23,6 @@ class McpConfigUtil
      *
      * Returns `null` when an entry is not a bare origin (a path, a trailing slash or a wildcard).
      *
-     * @param string $raw
      *
      * @return array<int, string>|null
      */
@@ -31,7 +31,7 @@ class McpConfigUtil
         $origins = self::splitList($raw);
 
         foreach ($origins as $origin) {
-            if (!self::isBareOrigin($origin)) {
+            if (! self::isBareOrigin($origin)) {
                 return null;
             }
         }
@@ -45,7 +45,6 @@ class McpConfigUtil
      *
      * Returns `null` when an entry is not a bare https origin.
      *
-     * @param string $raw
      *
      * @return array<int, string>|null
      */
@@ -58,7 +57,7 @@ class McpConfigUtil
         }
 
         foreach ($origins as $origin) {
-            if (!str_starts_with(strtolower($origin), 'https://')) {
+            if (! str_starts_with(strtolower($origin), 'https://')) {
                 return null;
             }
         }
@@ -68,10 +67,6 @@ class McpConfigUtil
 
     /**
      * Whether the URI is a loopback redirect (`http://localhost`, `127.0.0.1` or `[::1]`, any port).
-     *
-     * @param string $uri
-     *
-     * @return bool
      */
     public static function isLoopbackRedirectUri(string $uri): bool
     {
@@ -90,16 +85,13 @@ class McpConfigUtil
      * authorization spec allows only loopback or https redirects; a non-empty `$allowedOrigins` narrows the
      * https ones. No fragment and no credentials in the URL.
      *
-     * @param string $uri
-     * @param array<int, string> $allowedOrigins
-     *
-     * @return bool
+     * @param  array<int, string>  $allowedOrigins
      */
     public static function isPermittedRedirectUri(string $uri, array $allowedOrigins): bool
     {
         $parts = parse_url($uri);
 
-        if ($parts === false || !isset($parts['scheme'], $parts['host'])) {
+        if ($parts === false || ! isset($parts['scheme'], $parts['host'])) {
             return false;
         }
 
@@ -115,17 +107,13 @@ class McpConfigUtil
             return false;
         }
 
-        $origin = 'https://' . strtolower($parts['host']) . (isset($parts['port']) ? ':' . $parts['port'] : '');
+        $origin = 'https://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '');
 
         return $allowedOrigins === [] || in_array($origin, array_map('strtolower', $allowedOrigins), true);
     }
 
     /**
      * Whether the entry is a bare origin: scheme, host and optional port, nothing else.
-     *
-     * @param string $entry
-     *
-     * @return bool
      */
     private static function isBareOrigin(string $entry): bool
     {
@@ -136,7 +124,6 @@ class McpConfigUtil
     /**
      * Splits a comma-separated list, trimming entries and dropping empty ones.
      *
-     * @param string $raw
      *
      * @return array<int, string>
      */
@@ -147,5 +134,4 @@ class McpConfigUtil
             fn (string $entry): bool => $entry !== ''
         ));
     }
-
 }

@@ -1,0 +1,112 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\User;
+use App\Models\{{modelName}};
+use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\Test;
+use Tests\TestCase;
+
+class {{modelName}}FeatureTest extends TestCase
+{
+    private string $resource = '/api/{{modelNameKebabCasePlural}}';
+
+    /**
+     * A payload that passes Create{{modelName}}Request's and Update{{modelName}}Request's rules.
+     * Fill it in as you add rules.
+     *
+     * @return array<string, mixed>
+     */
+    private function validPayload(): array
+    {
+        return [];
+    }
+
+    #[Test]
+    public function test_create(): void
+    {
+        $this->actingAsSystemAdmin();
+        $payload = $this->validPayload();
+        $response = $this->post($this->resource, $payload);
+
+        $response->assertCreated()->assertJson(['data' => $payload]);
+    }
+
+    #[Test]
+    public function test_writes_need_their_permission(): void
+    {
+        Passport::actingAs(User::factory()->create());
+        /** @var {{modelName}} ${{modelNameCamelCase}} */
+        ${{modelNameCamelCase}} = {{modelName}}::factory()->create();
+        $before = ${{modelNameCamelCase}}->refresh()->getAttributes();
+
+        // The permission is checked before validation, so even an empty body is refused with a 403.
+        $this->post($this->resource, [])->assertForbidden();
+        $this->put("{$this->resource}/{${{modelNameCamelCase}}->id}", [])->assertForbidden();
+        $this->delete("{$this->resource}/{${{modelNameCamelCase}}->id}")->assertForbidden();
+
+        // A 403 is not enough: nothing may have been written before the check refused it.
+        $this->assertSame($before, ${{modelNameCamelCase}}->refresh()->getAttributes());
+        $this->assertSame(1, {{modelName}}::withTrashed()->count());
+    }
+
+    #[Test]
+    public function test_get_paginated(): void
+    {
+        $this->actingAsSystemAdmin();
+        {{modelName}}::factory()->count(15)->create();
+        $response = $this->get($this->resource);
+
+        $response->assertOk()->assertJsonStructure(['data', 'links', 'meta']);
+        $this->assertNotEmpty($response->json('data'));
+    }
+
+    #[Test]
+    public function test_get_by_id(): void
+    {
+        $this->actingAsSystemAdmin();
+        /** @var {{modelName}} ${{modelNameCamelCase}} */
+        ${{modelNameCamelCase}} = {{modelName}}::factory()->create();
+        $response = $this->get("{$this->resource}/{${{modelNameCamelCase}}->id}");
+
+        $response->assertOk()->assertJsonPath('data.id', ${{modelNameCamelCase}}->id);
+    }
+
+    #[Test]
+    public function test_update(): void
+    {
+        $this->actingAsSystemAdmin();
+        /** @var {{modelName}} ${{modelNameCamelCase}} */
+        ${{modelNameCamelCase}} = {{modelName}}::factory()->create();
+        $payload = $this->validPayload();
+        $response = $this->put("{$this->resource}/{${{modelNameCamelCase}}->id}", $payload);
+
+        $response->assertOk()->assertJson(['data' => ['id' => ${{modelNameCamelCase}}->id, ...$payload]]);
+    }
+
+    #[Test]
+    public function test_delete(): void
+    {
+        $this->actingAsSystemAdmin();
+        /** @var {{modelName}} ${{modelNameCamelCase}} */
+        ${{modelNameCamelCase}} = {{modelName}}::factory()->create();
+        $response = $this->delete("{$this->resource}/{${{modelNameCamelCase}}->id}");
+
+        $response->assertNoContent();
+        $this->assertSoftDeleted(${{modelNameCamelCase}});
+    }
+
+    #[Test]
+    public function test_a_missing_record_is_not_found(): void
+    {
+        $this->actingAsSystemAdmin();
+        $missingId = (int) {{modelName}}::withTrashed()->max('id') + 1;
+
+        $this->get("{$this->resource}/{$missingId}")->assertNotFound()->assertExactJson(['message' => 'Record not found.']);
+        $this->put("{$this->resource}/{$missingId}", $this->validPayload())->assertNotFound();
+        $this->delete("{$this->resource}/{$missingId}")->assertNotFound();
+    }
+}

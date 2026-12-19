@@ -23,7 +23,7 @@ description: Use whenever code touches money, rates, or any decimal arithmetic �
 
 2. **Request input → `BaseRequest::bigDecimal()`.** Never `(float) $request->input(...)`. In `toData()`: `amount: $this->bigDecimal('amount'),`. Validate with `'amount' => ['required', 'numeric']`.
 
-3. **Division & precision → `App\Utils\MathUtil::divide($dividend, $divisor)`.** `BigDecimal` division throws unless you give scale/rounding. `MathUtil::divide()` uses 20-decimal scale, `RoundingMode::DOWN`, and returns `BigDecimal::zero()` on a zero divisor — use it rather than `->dividedBy(...)` ad hoc so precision and divide-by-zero handling are uniform.
+3. **Division & precision → `App\Utils\MathUtil::divide($dividend, $divisor)`.** `BigDecimal` division throws unless you give scale/rounding. `MathUtil::divide()` uses 20-decimal scale, `RoundingMode::Down`, and returns `BigDecimal::zero()` on a zero divisor — use it rather than `->dividedBy(...)` ad hoc so precision and divide-by-zero handling are uniform.
 
 4. **Reference/rate tables → `resources/json/`.** Store rate tables as JSON and compare with BigDecimal, not float ranges.
 

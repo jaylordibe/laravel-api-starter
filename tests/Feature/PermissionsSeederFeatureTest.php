@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Enums\UserPermission;
@@ -16,11 +18,9 @@ use Tests\TestCase;
  */
 class PermissionsSeederFeatureTest extends TestCase
 {
-
     /**
      * The permission names a role holds, sorted.
      *
-     * @param UserRole $userRole
      *
      * @return array<int, string>
      */
@@ -35,7 +35,7 @@ class PermissionsSeederFeatureTest extends TestCase
     }
 
     #[Test]
-    public function reRunningTheSeederCreatesNoDuplicates(): void
+    public function re_running_the_seeder_creates_no_duplicates(): void
     {
         $this->seed(PermissionsSeeder::class);
         $this->seed(PermissionsSeeder::class);
@@ -45,7 +45,7 @@ class PermissionsSeederFeatureTest extends TestCase
     }
 
     #[Test]
-    public function reRunningTheSeederRestoresARolesMissingPermissions(): void
+    public function re_running_the_seeder_restores_a_roles_missing_permissions(): void
     {
         $role = Role::findByName(UserRole::APP_ADMIN->value, UserPermission::getApiGuardName());
         $role->revokePermissionTo(UserPermission::DELETE_USER->value);
@@ -63,7 +63,7 @@ class PermissionsSeederFeatureTest extends TestCase
     }
 
     #[Test]
-    public function reRunningTheSeederRevokesAGrantTheMappingDoesNotMake(): void
+    public function re_running_the_seeder_revokes_a_grant_the_mapping_does_not_make(): void
     {
         // Stands in for a permission taken out of UserPermission::fromUserRole: the role still holds
         // it in the database, and the deploy-time sync must take it away.
@@ -75,5 +75,4 @@ class PermissionsSeederFeatureTest extends TestCase
 
         self::assertNotContains('retired_permission', $this->permissionsOf(UserRole::APP_ADMIN));
     }
-
 }

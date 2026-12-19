@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Factories;
 
 use App\Enums\AppPlatform;
@@ -14,7 +16,6 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class DeviceTokenFactory extends Factory
 {
-
     /**
      * Define the model's default state.
      *
@@ -28,8 +29,7 @@ class DeviceTokenFactory extends Factory
             'app_platform' => fake()->randomElement(AppPlatform::cases())->value,
             'device_type' => fake()->randomElement(DeviceType::cases())->value,
             'device_os' => fake()->randomElement(DeviceOs::cases())->value,
-            'device_os_version' => fake()->numerify('##.##.##')
+            'device_os_version' => fake()->numerify('##.##.##'),
         ];
     }
-
 }

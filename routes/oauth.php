@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\OAuthLoginController;
 use App\Http\Middleware\AddOAuthPageSecurityHeaders;
 use App\Http\Middleware\EndOAuthSignInSession;

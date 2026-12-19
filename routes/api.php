@@ -1,15 +1,17 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\AppVersionController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConstantController;
+use App\Http\Controllers\DeviceTokenController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\JobStatusController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\RejectMcpToken;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DeviceTokenController;
-use App\Http\Controllers\ActivityLogController;
 
 // Readiness probe. Public by necessity — a load balancer cannot present a bearer
 // token — and therefore deliberately discloses nothing beyond a per-dependency
@@ -41,7 +43,7 @@ Route::post('auth/sign-in', [AuthController::class, 'signIn'])->middleware('thro
 // Sensitive Routes
 Route::middleware(['throttle:sensitive'])->group(function () {
     Route::post('users/sign-up', [UserController::class, 'signUp']);
-    Route::get('email/verify/{id}', [UserController::class, 'verifyEmail'])->where('id', config('custom.numeric_regex'))->name('verification.verify');
+    Route::get('email/verify/{id}', [UserController::class, 'verifyEmail'])->whereNumber('id')->name('verification.verify');
     Route::post('email/change/confirm', [UserController::class, 'confirmEmailChange'])->name('email-change.confirm');
     Route::post('email/verification-notification', [UserController::class, 'resendEmailVerification'])->name('verification.send');
     Route::post('forgot-password', [UserController::class, 'forgotPassword'])->name('password.email');
@@ -68,9 +70,9 @@ Route::middleware(['auth:api', RejectMcpToken::class, 'throttle:api'])->group(fu
     Route::prefix('app-versions')->group(function () {
         Route::post('/', [AppVersionController::class, 'create']);
         Route::get('/', [AppVersionController::class, 'getPaginated']);
-        Route::get('/{appVersionId}', [AppVersionController::class, 'getById'])->where('appVersionId', config('custom.numeric_regex'));
-        Route::put('/{appVersionId}', [AppVersionController::class, 'update'])->where('appVersionId', config('custom.numeric_regex'));
-        Route::delete('/{appVersionId}', [AppVersionController::class, 'delete'])->where('appVersionId', config('custom.numeric_regex'));
+        Route::get('/{appVersionId}', [AppVersionController::class, 'getById'])->whereNumber('appVersionId');
+        Route::put('/{appVersionId}', [AppVersionController::class, 'update'])->whereNumber('appVersionId');
+        Route::delete('/{appVersionId}', [AppVersionController::class, 'delete'])->whereNumber('appVersionId');
     });
 
     // User routes
@@ -86,24 +88,24 @@ Route::middleware(['auth:api', RejectMcpToken::class, 'throttle:api'])->group(fu
         Route::delete('/auth/email/pending', [UserController::class, 'cancelAuthUserEmailChange']);
         Route::put('/auth/password', [UserController::class, 'updateAuthUserPassword'])->middleware('throttle:step-up');
         Route::post('/auth/profile-image', [UserController::class, 'updateAuthUserProfileImage']);
-        Route::put('/{userId}/password', [UserController::class, 'updatePassword'])->where('userId', config('custom.numeric_regex'))->middleware('throttle:step-up');
-        Route::get('/{userId}', [UserController::class, 'getById'])->where('userId', config('custom.numeric_regex'));
-        Route::put('/{userId}', [UserController::class, 'update'])->where('userId', config('custom.numeric_regex'));
-        Route::delete('/{userId}', [UserController::class, 'delete'])->where('userId', config('custom.numeric_regex'));
+        Route::put('/{userId}/password', [UserController::class, 'updatePassword'])->whereNumber('userId')->middleware('throttle:step-up');
+        Route::get('/{userId}', [UserController::class, 'getById'])->whereNumber('userId');
+        Route::put('/{userId}', [UserController::class, 'update'])->whereNumber('userId');
+        Route::delete('/{userId}', [UserController::class, 'delete'])->whereNumber('userId');
     });
 
     // DeviceToken routes
     Route::prefix('device-tokens')->group(function () {
         Route::post('/', [DeviceTokenController::class, 'create']);
         Route::get('/', [DeviceTokenController::class, 'getPaginated']);
-        Route::get('/{deviceTokenId}', [DeviceTokenController::class, 'getById'])->where('deviceTokenId', config('custom.numeric_regex'));
-        Route::put('/{deviceTokenId}', [DeviceTokenController::class, 'update'])->where('deviceTokenId', config('custom.numeric_regex'));
-        Route::delete('/{deviceTokenId}', [DeviceTokenController::class, 'delete'])->where('deviceTokenId', config('custom.numeric_regex'));
+        Route::get('/{deviceTokenId}', [DeviceTokenController::class, 'getById'])->whereNumber('deviceTokenId');
+        Route::put('/{deviceTokenId}', [DeviceTokenController::class, 'update'])->whereNumber('deviceTokenId');
+        Route::delete('/{deviceTokenId}', [DeviceTokenController::class, 'delete'])->whereNumber('deviceTokenId');
     });
 
     // JobStatus routes
     Route::prefix('job-statuses')->group(function () {
-        Route::get('/{jobStatusId}', [JobStatusController::class, 'getById'])->where('jobStatusId', config('custom.numeric_regex'));
+        Route::get('/{jobStatusId}', [JobStatusController::class, 'getById'])->whereNumber('jobStatusId');
     });
 
     // Activity routes

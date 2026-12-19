@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Constants\UserConstant;
@@ -24,11 +26,9 @@ use Tests\TestCase;
  */
 class AccountIdentityEdgeCaseFeatureTest extends TestCase
 {
-
     /**
      * A valid sign-up payload.
      *
-     * @param string $email
      *
      * @return array<string, string>
      */
@@ -40,16 +40,12 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
             'phoneNumber' => fake()->phoneNumber(),
             'email' => $email,
             'password' => 'password',
-            'passwordConfirmation' => 'password'
+            'passwordConfirmation' => 'password',
         ];
     }
 
     /**
      * An address of the given length that FILTER_VALIDATE_EMAIL accepts.
-     *
-     * @param int $length
-     *
-     * @return string
      */
     private function emailOfLength(int $length): string
     {
@@ -62,7 +58,7 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
             $domainLength -= $labelLength + 1;
         }
 
-        return 'a@' . implode('.', $labels) . '.com';
+        return 'a@'.implode('.', $labels).'.com';
     }
 
     public static function emailEndpoints(): array
@@ -79,7 +75,7 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
 
     #[Test]
     #[DataProvider('emailEndpoints')]
-    public function anAddressSignInWouldReadAsAUsernameIsRefusedEverywhere(string $method, string $uri, bool $isAuthenticated): void
+    public function an_address_sign_in_would_read_as_a_username_is_refused_everywhere(string $method, string $uri, bool $isAuthenticated): void
     {
         // `someone@localhost` passes Laravel's default `email` rule, but sign-in routes an identifier to the
         // email column only when FILTER_VALIDATE_EMAIL accepts it — so such an account could never sign in.
@@ -90,14 +86,14 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
         }
 
         $this->json($method, $uri, $this->signUpPayload('someone@localhost') + ['role' => 'APP_ADMIN', 'token' => 'x', 'currentPassword' => 'password'])
-            ->assertBadRequest()
-            ->assertJson(['success' => false, 'message' => 'The email field must be a valid email address.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => 'The email field must be a valid email address.']);
 
         self::assertFalse(User::withTrashed()->where('email', 'someone@localhost')->exists());
     }
 
     #[Test]
-    public function aUserWithTheLongestAcceptedEmailCanBeDeleted(): void
+    public function a_user_with_the_longest_accepted_email_can_be_deleted(): void
     {
         // The soft-delete suffix used to push a long address past varchar(255), and the delete failed.
         $email = $this->emailOfLength(254);
@@ -105,7 +101,7 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
         $user = User::factory()->create(['email' => $email, 'username' => Str::lower(Str::random(UserConstant::MAX_USERNAME_LENGTH))]);
         $this->actingAsSystemAdmin();
 
-        $this->deleteJson("/api/users/{$user->id}")->assertOk();
+        $this->deleteJson("/api/users/{$user->id}")->assertNoContent();
 
         $deleted = User::withTrashed()->findOrFail($user->id);
         self::assertLessThanOrEqual(255, strlen($deleted->email));
@@ -115,17 +111,17 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
     }
 
     #[Test]
-    public function deletingAnAccountDropsItsPendingEmailChange(): void
+    public function deleting_an_account_drops_its_pending_email_change(): void
     {
         /** @var User $user */
         $user = User::factory()->create([
             'pending_email' => 'pending@example.com',
             'pending_email_token' => hash('sha256', 'token'),
-            'pending_email_expires_at' => now()->addHour()
+            'pending_email_expires_at' => now()->addHour(),
         ]);
         Passport::actingAs($user);
 
-        $this->deleteJson('/api/users/auth')->assertOk();
+        $this->deleteJson('/api/users/auth')->assertNoContent();
 
         $deleted = User::withTrashed()->findOrFail($user->id);
         self::assertNull($deleted->pending_email);
@@ -138,52 +134,55 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
             'all-symbol local part' => ['...@example.com'],
             'two-character local part' => ['ab@example.com'],
             'mixed case and symbols' => ['Jay.Lord+Tag@Example.com'],
-            'very long local part' => [str_repeat('x', 64) . '@example.com'],
+            'very long local part' => [str_repeat('x', 64).'@example.com'],
         ];
     }
 
     #[Test]
     #[DataProvider('emailsForUsernames')]
-    public function aGeneratedUsernameAlwaysHasTheAcceptedFormat(string $email): void
+    public function a_generated_username_always_has_the_accepted_format(string $email): void
     {
         $service = app(UserService::class);
 
         foreach (range(1, 2) as $attempt) {
             $username = $service->generateUsername($email);
 
-            self::assertMatchesRegularExpression('/^[a-z0-9]{3,' . UserConstant::MAX_USERNAME_LENGTH . '}$/', $username);
+            self::assertMatchesRegularExpression('/^[a-z0-9]{3,'.UserConstant::MAX_USERNAME_LENGTH.'}$/', $username);
             // The second round must step past the first round's name.
             User::factory()->create(['username' => $username]);
         }
     }
 
     #[Test]
-    public function losingASignUpEmailRaceIsAClientErrorNotAServerError(): void
+    public function losing_a_sign_up_email_race_is_a_client_error_not_a_server_error(): void
     {
         // The request's unique rule passed, then a concurrent sign-up took the address first.
         Notification::fake();
         /** @var User $existing */
         $existing = User::factory()->create();
-        $request = new class extends SignUpUserRequest {
-
+        $request = new class extends SignUpUserRequest
+        {
             public function rules(): array
             {
                 return ['email' => ['required', 'string']] + array_diff_key(parent::rules(), ['email' => true]);
             }
-
         };
         $this->app->bind(SignUpUserRequest::class, fn () => $request);
+        // The only isEmailExists() call in signUp() is in the race handler, so this proves that path ran.
+        $this->partialMock(UserRepository::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('isEmailExists')->once()->passthru();
+        });
 
         $this->postJson('/api/users/sign-up', $this->signUpPayload($existing->email))
-            ->assertBadRequest()
-            ->assertExactJson(['success' => false, 'message' => 'The email has already been taken.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['email' => 'The email has already been taken.']);
 
         Notification::assertNothingSent();
         self::assertSame(1, User::withTrashed()->where('email', $existing->email)->count());
     }
 
     #[Test]
-    public function losingASignUpUsernameRaceIsAClientErrorNotAServerError(): void
+    public function losing_a_sign_up_username_race_is_a_client_error_not_a_server_error(): void
     {
         Notification::fake();
         $this->partialMock(UserRepository::class, function (MockInterface $mock): void {
@@ -192,17 +191,17 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
         User::factory()->create(['username' => 'racer']);
 
         $this->postJson('/api/users/sign-up', $this->signUpPayload('racer@example.com'))
-            ->assertBadRequest()
-            ->assertExactJson(['success' => false, 'message' => 'Sign up failed. Please try again.']);
+            ->assertConflict()
+            ->assertJsonPath('message', 'Sign up failed. Please try again.');
 
         Notification::assertNothingSent();
     }
 
     #[Test]
-    public function passwordCheckingRoutesArePerUserAndThePublicConfirmIsPerIp(): void
+    public function password_checking_routes_are_per_user_and_the_public_confirm_is_per_ip(): void
     {
         $routes = collect(app('router')->getRoutes()->getRoutes())
-            ->mapWithKeys(fn (Route $route): array => [implode('|', $route->methods()) . ' ' . $route->uri() => $route]);
+            ->mapWithKeys(fn (Route $route): array => [implode('|', $route->methods()).' '.$route->uri() => $route]);
 
         foreach (['PUT api/users/auth/email', 'PUT api/users/auth/password', 'PUT api/users/{userId}/password'] as $route) {
             self::assertContains('throttle:step-up', $routes[$route]->gatherMiddleware(), "{$route} must be on the per-user step-up limiter.");
@@ -212,7 +211,7 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
     }
 
     #[Test]
-    public function aSharedAddressCannotUseUpAnotherUsersStepUpBudget(): void
+    public function a_shared_address_cannot_use_up_another_users_step_up_budget(): void
     {
         $this->withMiddleware(ThrottleRequests::class);
         $limit = (int) config('custom.rate_limits.sensitive');
@@ -231,27 +230,27 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
 
         // The signed-in user still has their own budget, and it is enforced.
         foreach (range(1, $limit) as $attempt) {
-            $this->putJson('/api/users/auth/password', $wrongPassword)->assertBadRequest();
+            $this->putJson('/api/users/auth/password', $wrongPassword)->assertUnprocessable();
         }
         $this->putJson('/api/users/auth/password', $wrongPassword)->assertStatus(429);
 
         // Another user on the same address is unaffected by the first one's budget.
         Passport::actingAs(User::factory()->create());
-        $this->putJson('/api/users/auth/password', $wrongPassword)->assertBadRequest();
+        $this->putJson('/api/users/auth/password', $wrongPassword)->assertUnprocessable();
     }
 
     #[Test]
-    public function aDeleteWithNobodySignedInStillDropsThePendingChange(): void
+    public function a_delete_with_nobody_signed_in_still_drops_the_pending_change(): void
     {
         // A console or queued delete keeps the identifiers reserved, but never a confirmable change.
         /** @var User $user */
         $user = User::factory()->create([
             'pending_email' => 'pending@example.com',
             'pending_email_token' => hash('sha256', 'token'),
-            'pending_email_expires_at' => now()->addHour()
+            'pending_email_expires_at' => now()->addHour(),
         ]);
 
-        app(UserRepository::class)->delete($user->id);
+        app(UserRepository::class)->delete($user);
 
         $deleted = User::withTrashed()->findOrFail($user->id);
         self::assertNull($deleted->pending_email);
@@ -260,7 +259,7 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theStepUpBudgetIsPerUserWithRealBearerTokens(): void
+    public function the_step_up_budget_is_per_user_with_real_bearer_tokens(): void
     {
         // Real tokens, not Passport::actingAs, so the limiter sees the user only if auth ran before it.
         $this->withMiddleware(ThrottleRequests::class);
@@ -276,17 +275,17 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
         $wrongPassword = ['currentPassword' => 'wrong', 'password' => 'a-new-password', 'passwordConfirmation' => 'a-new-password'];
 
         foreach (range(1, $limit) as $attempt) {
-            $this->withToken($firstToken)->putJson('/api/users/auth/password', $wrongPassword)->assertBadRequest();
+            $this->withToken($firstToken)->putJson('/api/users/auth/password', $wrongPassword)->assertUnprocessable();
             $this->forgetAuthenticatedUsers();
         }
 
         $this->withToken($firstToken)->putJson('/api/users/auth/password', $wrongPassword)->assertStatus(429);
         $this->forgetAuthenticatedUsers();
-        $this->withToken($secondToken)->putJson('/api/users/auth/password', $wrongPassword)->assertBadRequest();
+        $this->withToken($secondToken)->putJson('/api/users/auth/password', $wrongPassword)->assertUnprocessable();
     }
 
     #[Test]
-    public function aFailedDeleteHookRollsBackTheSoftDelete(): void
+    public function a_failed_delete_hook_rolls_back_the_soft_delete(): void
     {
         // The soft delete and the hook that frees its identifiers commit together or not at all.
         /** @var User $user */
@@ -297,12 +296,11 @@ class AccountIdentityEdgeCaseFeatureTest extends TestCase
         });
 
         try {
-            app(UserRepository::class)->delete($user->id);
+            app(UserRepository::class)->delete($user);
             self::fail('The delete should have failed.');
         } catch (RuntimeException) {
         }
 
         self::assertNull(User::withTrashed()->findOrFail($user->id)->deleted_at);
     }
-
 }

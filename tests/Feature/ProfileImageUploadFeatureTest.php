@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Models\User;
@@ -20,7 +22,6 @@ use Tests\TestCase;
  */
 class ProfileImageUploadFeatureTest extends TestCase
 {
-
     private User $admin;
 
     private string $disk;
@@ -36,18 +37,18 @@ class ProfileImageUploadFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itRejectsARequestWithNoFile(): void
+    public function it_rejects_a_request_with_no_file(): void
     {
         // Previously a hand-rolled `if (empty($file))` branch in the controller.
         // Now it is a validation rule, so it returns the same shape as every
         // other invalid request.
         $this
             ->post('/api/users/auth/profile-image', [], ['Accept' => 'application/json'])
-            ->assertStatus(400);
+            ->assertUnprocessable();
     }
 
     #[Test]
-    public function itRejectsANonImageFile(): void
+    public function it_rejects_a_non_image_file(): void
     {
         // The headline case: a PHP script with an image extension and an image
         // MIME type. The `image` rule inspects the CONTENT, so the
@@ -59,13 +60,13 @@ class ProfileImageUploadFeatureTest extends TestCase
 
         $this
             ->post('/api/users/auth/profile-image', ['profileImage' => $file], ['Accept' => 'application/json'])
-            ->assertStatus(400);
+            ->assertUnprocessable();
 
         self::assertEmpty(Storage::disk($this->disk)->allFiles());
     }
 
     #[Test]
-    public function itRejectsAnSvgUpload(): void
+    public function it_rejects_an_svg_upload(): void
     {
         // SVG is XML and can carry script. A browser rendering one served from
         // your origin executes it, so it is excluded from the allowlist even
@@ -77,22 +78,22 @@ class ProfileImageUploadFeatureTest extends TestCase
 
         $this
             ->post('/api/users/auth/profile-image', ['profileImage' => $file], ['Accept' => 'application/json'])
-            ->assertStatus(400);
+            ->assertUnprocessable();
     }
 
     #[Test]
-    public function itRejectsAFileOverTheConfiguredSizeLimit(): void
+    public function it_rejects_a_file_over_the_configured_size_limit(): void
     {
         $maxKilobytes = (int) config('custom.storage.max_image_upload_kilobytes');
         $file = UploadedFile::fake()->image('huge.jpg')->size($maxKilobytes + 1);
 
         $this
             ->post('/api/users/auth/profile-image', ['profileImage' => $file], ['Accept' => 'application/json'])
-            ->assertStatus(400);
+            ->assertUnprocessable();
     }
 
     #[Test]
-    public function itRequiresAuthentication(): void
+    public function it_requires_authentication(): void
     {
         $this->forgetAuthenticatedUsers();
 
@@ -104,7 +105,7 @@ class ProfileImageUploadFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itStoresAValidImageUnderAServerGeneratedKey(): void
+    public function it_stores_a_valid_image_under_a_server_generated_key(): void
     {
         $userId = $this->admin->id;
 
@@ -134,7 +135,7 @@ class ProfileImageUploadFeatureTest extends TestCase
     }
 
     #[Test]
-    public function itNeverUsesTheClientFilenameInTheStoredKey(): void
+    public function it_never_uses_the_client_filename_in_the_stored_key(): void
     {
         // Traversal in the client filename is the classic way to write outside
         // the intended prefix, or to overwrite somebody else's object.
@@ -156,7 +157,7 @@ class ProfileImageUploadFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theResponseExposesAUrlRatherThanTheStorageKey(): void
+    public function the_response_exposes_a_url_rather_than_the_storage_key(): void
     {
         // The stored value is private; what a client receives is a signed,
         // expiring URL generated per response.
@@ -168,7 +169,7 @@ class ProfileImageUploadFeatureTest extends TestCase
             )
             ->assertOk();
 
-        $profileImage = $response->json('profileImage');
+        $profileImage = $response->json('data.profileImage');
 
         self::assertIsString($profileImage);
         self::assertTrue(
@@ -178,7 +179,7 @@ class ProfileImageUploadFeatureTest extends TestCase
     }
 
     #[Test]
-    public function theUrlIsSignedAndExpiringRatherThanAPlainObjectPath(): void
+    public function the_url_is_signed_and_expiring_rather_than_a_plain_object_path(): void
     {
         // Storage::fake() installs its own temporaryUrl stub, so asserting on a
         // faked disk tests the stub, not the signing contract. This exercises the
@@ -203,7 +204,7 @@ class ProfileImageUploadFeatureTest extends TestCase
     }
 
     #[Test]
-    public function everyApplicationDiskStoresObjectsPrivately(): void
+    public function every_application_disk_stores_objects_privately(): void
     {
         // The regression guard for the original defect: the disks were configured
         // with 'visibility' => 'public', which no amount of application-level
@@ -221,5 +222,4 @@ class ProfileImageUploadFeatureTest extends TestCase
             );
         }
     }
-
 }

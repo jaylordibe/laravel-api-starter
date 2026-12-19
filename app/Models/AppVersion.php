@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Constants\DatabaseTableConstant;
@@ -16,7 +18,6 @@ use Illuminate\Support\Carbon;
  */
 class AppVersion extends BaseModel
 {
-
     /**
      * The table associated with the model.
      *
@@ -27,7 +28,7 @@ class AppVersion extends BaseModel
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [];
 
@@ -41,8 +42,7 @@ class AppVersion extends BaseModel
         return [
             'platform' => AppPlatform::class,
             'release_date' => 'datetime',
-            'force_update' => 'boolean'
+            'force_update' => 'boolean',
         ];
     }
-
 }

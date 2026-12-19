@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Constants\DatabaseTableConstant;
@@ -10,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Model properties
+ *
  * @property int $user_id
  * @property string $token
  * @property AppPlatform $app_platform
@@ -22,7 +25,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class DeviceToken extends BaseModel
 {
-
     /**
      * The table associated with the model.
      *
@@ -33,7 +35,7 @@ class DeviceToken extends BaseModel
     /**
      * The attributes that are mass assignable.
      *
-     * @var array
+     * @var list<string>
      */
     protected $fillable = [];
 
@@ -47,18 +49,15 @@ class DeviceToken extends BaseModel
         return [
             'app_platform' => AppPlatform::class,
             'device_type' => DeviceType::class,
-            'device_os' => DeviceOs::class
+            'device_os' => DeviceOs::class,
         ];
     }
 
     /**
      * The user that owns this device token.
-     *
-     * @return BelongsTo
      */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
-
 }

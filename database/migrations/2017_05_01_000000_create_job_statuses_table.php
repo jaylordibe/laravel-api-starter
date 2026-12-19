@@ -1,13 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Constants\DatabaseTableConstant;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Imtigger\LaravelJobStatus\JobStatus;
 
 class CreateJobStatusesTable extends Migration
 {
-
     /**
      * Run the migrations.
      */
@@ -23,7 +25,7 @@ class CreateJobStatusesTable extends Migration
             $table->integer('attempts')->default(0);
             $table->integer('progress_now')->default(0);
             $table->integer('progress_max')->default(0);
-            $table->string('status', 16)->default(\Imtigger\LaravelJobStatus\JobStatus::STATUS_QUEUED)->index();
+            $table->string('status', 16)->default(JobStatus::STATUS_QUEUED)->index();
             $table->longText('input')->nullable();
             $table->longText('output')->nullable();
             $table->timestamps();
@@ -39,5 +41,4 @@ class CreateJobStatusesTable extends Migration
     {
         Schema::drop(DatabaseTableConstant::JOB_STATUSES);
     }
-
 }

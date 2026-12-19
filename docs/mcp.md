@@ -251,7 +251,7 @@ reachable over public HTTPS. Its callback is
 1. `php artisan make:mcp-tool <Name>Tool --no-interaction`, then follow
    `EchoTool` for input validation and `GetCurrentUserTool` for a tool that
    acts as the user: `#[Name]` (snake_case), `#[Description]`, honest
-   annotations, `schema()`, `outputSchema()`. Run `php artisan app:format`.
+   annotations, `schema()`, `outputSchema()`. Run `vendor/bin/pint`.
 2. Add the class to `ApiServer::$tools`. Its position is its `tools/list`
    order.
 3. A tool that reads or writes data identifies the caller with
@@ -288,9 +288,6 @@ reachable over public HTTPS. Its callback is
 - **A code or refresh token is spent by its first redemption attempt**, even
   one that then fails (a wrong verifier, a refresh asking for another scope):
   the client signs in again.
-- **Consumers:** application-security-framework (`AGENTS.md`) is unaffected:
-  it scans `/docs/api.json`, which documents only `api/` routes, and boots from
-  `.env.example`, which needs no new value. No deploy order.
 - **Refresh lifetime:** each refresh issues a new refresh token with the full
   `MCP_OAUTH_REFRESH_TOKEN_TTL_DAYS`, so a client that keeps refreshing stays
   connected until the user signs out everywhere, changes the password or is

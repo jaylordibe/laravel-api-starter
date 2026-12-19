@@ -1,38 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Services;
 
-use App\Exceptions\BadRequestException;
 use App\Repositories\JobStatusRepository;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Imtigger\LaravelJobStatus\JobStatus;
 
 class JobStatusService
 {
-
     public function __construct(
         private readonly JobStatusRepository $jobStatusRepository
-    )
-    {
-    }
+    ) {}
 
     /**
-     * Get job status by id.
+     * Get one of the user's job statuses by id.
      *
-     * @param int $id
-     * @param int $userId
-     *
-     * @return JobStatus|null
-     * @throws BadRequestException
+     * @throws ModelNotFoundException<JobStatus>
      */
-    public function getById(int $id, int $userId): ?JobStatus
+    public function getById(int $id, int $userId): JobStatus
     {
-        $jobStatus = $this->jobStatusRepository->findById($id, $userId);
-
-        if (empty($jobStatus)) {
-            throw new BadRequestException('Job status not found.');
-        }
-
-        return $jobStatus;
+        return $this->jobStatusRepository->findOrFail($id, $userId);
     }
-
 }

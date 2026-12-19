@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 use Illuminate\Support\Facades\DB;
@@ -23,7 +25,6 @@ use Throwable;
  */
 class HealthUtil
 {
-
     /**
      * Verify the database answers a trivial query, within a bounded time.
      *
@@ -39,8 +40,6 @@ class HealthUtil
      * here with a transaction-local `statement_timeout`. `SET LOCAL` is used
      * deliberately: it reverts when the transaction ends, so this cannot leak a
      * short timeout onto a pooled connection that later runs a real query.
-     *
-     * @return bool
      */
     public static function isDatabaseReady(): bool
     {
@@ -70,8 +69,6 @@ class HealthUtil
      * and the rate limiters all depend on it, so a replica that cannot reach
      * Redis cannot serve a normal request even though it can still boot. The
      * read/connect timeouts on the connection bound this call.
-     *
-     * @return bool
      */
     public static function isRedisReady(): bool
     {
@@ -85,5 +82,4 @@ class HealthUtil
             return false;
         }
     }
-
 }

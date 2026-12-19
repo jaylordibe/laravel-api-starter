@@ -1,16 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Illuminate\Http\Request;
+use Imtigger\LaravelJobStatus\JobStatus;
 
+/**
+ * @mixin JobStatus
+ */
 class JobStatusResource extends BaseResource
 {
-
     /**
      * Transform the resource into an array.
      *
-     * @param Request $request
      *
      * @return array<string, mixed>
      */
@@ -23,5 +27,4 @@ class JobStatusResource extends BaseResource
 
         return $data;
     }
-
 }

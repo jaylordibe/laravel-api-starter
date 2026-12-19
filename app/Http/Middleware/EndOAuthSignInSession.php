@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -17,14 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EndOAuthSignInSession
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -36,5 +32,4 @@ class EndOAuthSignInSession
 
         return $response;
     }
-
 }

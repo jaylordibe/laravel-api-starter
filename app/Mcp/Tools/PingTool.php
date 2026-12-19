@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Mcp\Tools;
 
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -25,13 +27,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 class PingTool extends Tool
 {
-
     /**
      * Handle the tool request.
-     *
-     * @param Request $request
-     *
-     * @return ResponseFactory
      */
     public function handle(Request $request): ResponseFactory
     {
@@ -41,7 +38,6 @@ class PingTool extends Tool
     /**
      * The tool takes no input.
      *
-     * @param JsonSchema $schema
      *
      * @return array<string, mixed>
      */
@@ -53,7 +49,6 @@ class PingTool extends Tool
     /**
      * Get the tool's output schema.
      *
-     * @param JsonSchema $schema
      *
      * @return array<string, mixed>
      */
@@ -64,5 +59,4 @@ class PingTool extends Tool
             'message' => $schema->string()->enum(['pong'])->required(),
         ];
     }
-
 }

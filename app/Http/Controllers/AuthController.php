@@ -1,22 +1,25 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Http\Requests\AuthRequest;
 use App\Http\Requests\GenericRequest;
 use App\Services\UserService;
-use App\Utils\ResponseUtil;
 use App\Utils\AppUtil;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Laravel\Passport\PersonalAccessTokenResult;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Throwable;
 
 class AuthController extends Controller
 {
-
     public function __construct(private readonly UserService $userService)
     {
         $this->middleware('guest')->except(['signOut', 'signOutAll']);
@@ -35,17 +38,18 @@ class AuthController extends Controller
         // a case-sensitive comparison and sign-in fails for the right password.
         $credentials = [
             $identifierField => Str::lower(trim($authData->identifier)),
-            'password' => $authData->password
+            'password' => $authData->password,
         ];
 
-        if (!Auth::attempt($credentials, $authData->remember)) {
-            return ResponseUtil::error('Invalid username or password');
+        if (! Auth::attempt($credentials, $authData->remember)) {
+            throw ValidationException::withMessages(['identifier' => __('auth.failed')]);
         }
 
         $user = Auth::user();
 
         if (empty($user->email_verified_at)) {
-            return ResponseUtil::error('Email not yet verified. Please check your email and verify.');
+            // Only reachable with the right password, so it reveals nothing to someone guessing.
+            throw new AccessDeniedHttpException('Your email address is not verified.');
         }
 
         /** @var PersonalAccessTokenResult $personalAccessTokenResult */
@@ -56,20 +60,20 @@ class AuthController extends Controller
             /**
              * Seconds until the token expires. There is no refresh flow: sign in again before then.
              */
-            'expiresIn' => (int) $personalAccessTokenResult->expiresIn
+            'expiresIn' => (int) $personalAccessTokenResult->expiresIn,
         ];
 
-        return ResponseUtil::json($response);
+        return response()->json($response);
     }
 
     /**
      * Log the user out of the application.
      */
-    public function signOut(GenericRequest $request): JsonResponse
+    public function signOut(GenericRequest $request): Response
     {
-        Auth::user()->token()->delete();
+        $this->userService->revokeCurrentToken($request->user());
 
-        return ResponseUtil::success('Logout successful.');
+        return response()->noContent();
     }
 
     /**
@@ -77,11 +81,10 @@ class AuthController extends Controller
      *
      * @throws Throwable
      */
-    public function signOutAll(GenericRequest $request): JsonResponse
+    public function signOutAll(GenericRequest $request): Response
     {
         $this->userService->signOutEverywhere(Auth::user());
 
-        return ResponseUtil::success('Signed out of all sessions.');
+        return response()->noContent();
     }
-
 }

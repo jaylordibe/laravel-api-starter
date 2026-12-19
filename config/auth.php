@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Models\User;
 
 return [
@@ -40,6 +42,11 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
+            'provider' => 'users',
+        ],
+
+        'api' => [
+            'driver' => 'passport',
             'provider' => 'users',
         ],
     ],
@@ -99,6 +106,20 @@ return [
             'expire' => 60,
             'throttle' => 60,
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Email Link Expiry
+    |--------------------------------------------------------------------------
+    |
+    | Minutes a sign-up verification link (Laravel's VerifyEmail) and an email
+    | change confirmation link (UserService::requestEmailChange) stay valid.
+    |
+    */
+
+    'verification' => [
+        'expire' => 60,
     ],
 
     /*

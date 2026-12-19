@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Feature;
 
 use App\Constants\UserConstant;
@@ -22,7 +24,6 @@ use Tests\TestCase;
  */
 class UserProfileValidationFeatureTest extends TestCase
 {
-
     /**
      * A complete, valid profile payload.
      *
@@ -38,33 +39,33 @@ class UserProfileValidationFeatureTest extends TestCase
             'gender' => Gender::FEMALE->value,
             'birthdate' => now()->subYears(30)->startOfDay()->toISOString(),
             'timezone' => 'Asia/Manila',
-            'address' => '12 St James Square, London'
+            'address' => '12 St James Square, London',
         ];
     }
 
     #[Test]
-    public function aUsernameIsTrimmedAndLowerCased(): void
+    public function a_username_is_trimmed_and_lower_cased(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
         Passport::actingAs($user);
-        $username = 'New.User_' . Str::random(6);
+        $username = 'New.User_'.Str::random(6);
 
         $this->putJson('/api/users/auth/username', ['username' => "  {$username}  "])
             ->assertOk()
-            ->assertJson(['username' => Str::lower($username)]);
+            ->assertJson(['data' => ['username' => Str::lower($username)]]);
     }
 
     #[Test]
-    public function resubmittingYourOwnUsernameSucceeds(): void
+    public function resubmitting_your_own_username_succeeds(): void
     {
         /** @var User $user */
-        $user = User::factory()->create(['username' => 'self' . Str::lower(Str::random(8))]);
+        $user = User::factory()->create(['username' => 'self'.Str::lower(Str::random(8))]);
         Passport::actingAs($user);
 
         $this->putJson('/api/users/auth/username', ['username' => Str::upper($user->username)])
             ->assertOk()
-            ->assertJson(['username' => $user->username]);
+            ->assertJson(['data' => ['username' => $user->username]]);
     }
 
     public static function invalidUsernames(): array
@@ -83,82 +84,80 @@ class UserProfileValidationFeatureTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidUsernames')]
-    public function anInvalidUsernameIsAValidationError(mixed $username): void
+    public function an_invalid_username_is_a_validation_error(mixed $username): void
     {
         /** @var User $user */
         $user = User::factory()->create();
         Passport::actingAs($user);
 
         $this->putJson('/api/users/auth/username', ['username' => $username])
-            ->assertBadRequest()
-            ->assertJson(['success' => false]);
+            ->assertUnprocessable();
 
         self::assertSame($user->username, $user->refresh()->username);
     }
 
     #[Test]
-    public function aUsernameAnotherAccountHoldsIsRejected(): void
+    public function a_username_another_account_holds_is_rejected(): void
     {
         /** @var User $taken */
-        $taken = User::factory()->create(['username' => 'taken' . Str::lower(Str::random(8))]);
+        $taken = User::factory()->create(['username' => 'taken'.Str::lower(Str::random(8))]);
         /** @var User $user */
         $user = User::factory()->create();
         Passport::actingAs($user);
 
         $this->putJson('/api/users/auth/username', ['username' => Str::upper($taken->username)])
-            ->assertBadRequest()
-            ->assertJson(['success' => false, 'message' => 'The username has already been taken.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['username' => 'The username has already been taken.']);
     }
 
     #[Test]
-    public function losingAUsernameRaceIsAClientErrorNotAServerError(): void
+    public function losing_a_username_race_is_a_client_error_not_a_server_error(): void
     {
         // Validation and the repository check both pass; the unique index catches the race.
         /** @var User $taken */
-        $taken = User::factory()->create(['username' => 'race' . Str::lower(Str::random(8))]);
+        $taken = User::factory()->create(['username' => 'race'.Str::lower(Str::random(8))]);
         /** @var User $user */
         $user = User::factory()->create();
         Passport::actingAs($user);
         $this->partialMock(UserRepository::class, function (MockInterface $mock): void {
             $mock->shouldReceive('isUsernameExists')->once()->andReturnFalse();
         });
-        $request = new class extends UpdateUsernameRequest {
-
+        $request = new class extends UpdateUsernameRequest
+        {
             public function rules(): array
             {
                 return ['username' => ['required', 'string']];
             }
-
         };
         $this->app->bind(UpdateUsernameRequest::class, fn () => $request);
 
         $this->putJson('/api/users/auth/username', ['username' => $taken->username])
-            ->assertBadRequest()
-            ->assertJson(['success' => false, 'message' => 'The username has already been taken.']);
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['username' => 'The username has already been taken.']);
 
         self::assertNotSame($taken->username, $user->refresh()->username);
     }
 
     #[Test]
-    public function everyProfileFieldIsPersisted(): void
+    public function every_profile_field_is_persisted(): void
     {
         /** @var User $user */
         $user = User::factory()->create();
         Passport::actingAs($user);
         $payload = $this->validProfile();
 
-        $this->putJson('/api/users/auth', $payload)->assertOk()->assertJson([
+        $this->putJson('/api/users/auth', $payload)->assertOk()->assertJson(['data' => [
             'firstName' => 'Ada',
             'middleName' => 'King',
             'lastName' => 'Lovelace',
             'gender' => Gender::FEMALE->value,
             'timezone' => 'Asia/Manila',
-            'address' => '12 St James Square, London'
-        ]);
+            'address' => '12 St James Square, London',
+        ]]);
     }
 
     #[Test]
-    public function blankOptionalFieldsAreStoredAsNull(): void
+    public function blank_optional_fields_are_stored_as_null(): void
     {
         /** @var User $user */
         $user = User::factory()->create(['address' => 'Somewhere']);
@@ -195,7 +194,7 @@ class UserProfileValidationFeatureTest extends TestCase
 
     #[Test]
     #[DataProvider('invalidProfiles')]
-    public function anInvalidProfileFieldIsAValidationError(array $override): void
+    public function an_invalid_profile_field_is_a_validation_error(array $override): void
     {
         /** @var User $user */
         $user = User::factory()->create();
@@ -203,14 +202,13 @@ class UserProfileValidationFeatureTest extends TestCase
         $before = $user->refresh()->getAttributes();
 
         $this->putJson('/api/users/auth', $override + $this->validProfile())
-            ->assertBadRequest()
-            ->assertJson(['success' => false]);
+            ->assertUnprocessable();
 
         self::assertSame($before, $user->refresh()->getAttributes());
     }
 
     #[Test]
-    public function theProfileEndpointCannotChangeIdentityVerificationOwnershipOrAccess(): void
+    public function the_profile_endpoint_cannot_change_identity_verification_ownership_or_access(): void
     {
         /** @var User $user */
         $user = User::factory()->unverified()->create();
@@ -222,7 +220,7 @@ class UserProfileValidationFeatureTest extends TestCase
 
         $this->putJson('/api/users/auth', [
             'id' => $other->id,
-            'username' => 'hijacked' . Str::lower(Str::random(6)),
+            'username' => 'hijacked'.Str::lower(Str::random(6)),
             'email' => 'hijacked@example.com',
             'emailVerifiedAt' => now()->toISOString(),
             'email_verified_at' => now()->toISOString(),
@@ -231,7 +229,7 @@ class UserProfileValidationFeatureTest extends TestCase
             'profileImage' => 'https://evil.example/avatar.png',
             'roles' => [UserRole::SYSTEM_ADMIN->value],
             'createdBy' => $other->id,
-        ] + $this->validProfile())->assertOk()->assertJson(['id' => $user->id]);
+        ] + $this->validProfile())->assertOk()->assertJsonPath('data.id', $user->id);
 
         $user->refresh();
         self::assertSame($before->username, $user->username);
@@ -244,5 +242,4 @@ class UserProfileValidationFeatureTest extends TestCase
         self::assertSame($before->created_by, $user->created_by);
         self::assertSame($otherBefore, $other->refresh()->getAttributes());
     }
-
 }

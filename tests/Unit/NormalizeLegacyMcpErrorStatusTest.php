@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Http\Middleware\NormalizeLegacyMcpErrorStatus;
@@ -22,7 +24,6 @@ use PHPUnit\Framework\TestCase;
  */
 class NormalizeLegacyMcpErrorStatusTest extends TestCase
 {
-
     /**
      * A 2025-era JSON-RPC request body.
      *
@@ -33,9 +34,7 @@ class NormalizeLegacyMcpErrorStatusTest extends TestCase
     /**
      * Run the middleware over a request body and the response the server produced.
      *
-     * @param array<string, mixed>|string $requestBody
-     * @param Response|JsonResponse $serverResponse
-     *
+     * @param  array<string, mixed>|string  $requestBody
      * @return int The resulting HTTP status.
      */
     private function statusAfterMiddleware(array|string $requestBody, Response|JsonResponse $serverResponse): int
@@ -43,16 +42,11 @@ class NormalizeLegacyMcpErrorStatusTest extends TestCase
         $content = is_array($requestBody) ? json_encode($requestBody) : $requestBody;
         $request = Request::create('/api/mcp', 'POST', [], [], [], ['CONTENT_TYPE' => 'application/json'], $content);
 
-        return (new NormalizeLegacyMcpErrorStatus())->handle($request, fn (): Response|JsonResponse => $serverResponse)->getStatusCode();
+        return (new NormalizeLegacyMcpErrorStatus)->handle($request, fn (): Response|JsonResponse => $serverResponse)->getStatusCode();
     }
 
     /**
      * A JSON-RPC error response as laravel/mcp's HTTP transport sends it.
-     *
-     * @param int $code
-     * @param int $status
-     *
-     * @return JsonResponse
      */
     private function jsonRpcError(int $code, int $status): JsonResponse
     {
@@ -75,7 +69,7 @@ class NormalizeLegacyMcpErrorStatusTest extends TestCase
 
     #[Test]
     #[DataProvider('inBandErrors')]
-    public function itAnswersALegacyMethodErrorWith200(int $code, int $status): void
+    public function it_answers_a_legacy_method_error_with200(int $code, int $status): void
     {
         self::assertSame(200, $this->statusAfterMiddleware(self::LEGACY_REQUEST, $this->jsonRpcError($code, $status)));
     }
@@ -97,19 +91,19 @@ class NormalizeLegacyMcpErrorStatusTest extends TestCase
 
     #[Test]
     #[DataProvider('requestLevelErrors')]
-    public function itKeepsTheStatusOfARequestLevelError(int $code): void
+    public function it_keeps_the_status_of_a_request_level_error(int $code): void
     {
         self::assertSame(400, $this->statusAfterMiddleware(self::LEGACY_REQUEST, $this->jsonRpcError($code, 400)));
     }
 
     #[Test]
-    public function itKeepsTheStatusOfAnUnparseableRequest(): void
+    public function it_keeps_the_status_of_an_unparseable_request(): void
     {
         self::assertSame(400, $this->statusAfterMiddleware('{"jsonrpc": "2.0", ', $this->jsonRpcError(-32700, 400)));
     }
 
     #[Test]
-    public function itAnswersAMalformedParamsErrorOnALegacyRequestWith200(): void
+    public function it_answers_a_malformed_params_error_on_a_legacy_request_with200(): void
     {
         // laravel/mcp reports non-object params as -32602, which is in-band like any other invalid
         // params; pinned so the choice stays deliberate.
@@ -132,11 +126,11 @@ class NormalizeLegacyMcpErrorStatusTest extends TestCase
     }
 
     /**
-     * @param array<string, mixed> $meta
+     * @param  array<string, mixed>  $meta
      */
     #[Test]
     #[DataProvider('modernEnvelopes')]
-    public function itKeepsThe2026EraStatus(array $meta): void
+    public function it_keeps_the2026_era_status(array $meta): void
     {
         $request = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'x', '_meta' => $meta]];
 
@@ -145,11 +139,10 @@ class NormalizeLegacyMcpErrorStatusTest extends TestCase
     }
 
     #[Test]
-    public function itLeavesResponsesThatAreNotJsonRpcErrorsAlone(): void
+    public function it_leaves_responses_that_are_not_json_rpc_errors_alone(): void
     {
         self::assertSame(405, $this->statusAfterMiddleware(self::LEGACY_REQUEST, new Response('', 405)));
         self::assertSame(404, $this->statusAfterMiddleware(self::LEGACY_REQUEST, new JsonResponse(['message' => 'Request not found'], 404)));
         self::assertSame(200, $this->statusAfterMiddleware(self::LEGACY_REQUEST, new JsonResponse(['jsonrpc' => '2.0', 'id' => 1, 'result' => []])));
     }
-
 }

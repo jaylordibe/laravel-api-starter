@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Constants;
 
 class UserConstant
 {
-
     /**
      * The longest username accepted from a user (UpdateUsernameRequest) or generated (UserService).
      */
@@ -21,5 +22,4 @@ class UserConstant
         'pending_email_token' => null,
         'pending_email_expires_at' => null,
     ];
-
 }

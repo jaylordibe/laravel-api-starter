@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# PostToolUse formatter. Runs `php artisan app:format` after any .php edit so a
-# change is never handed back unformatted — CLAUDE.md treats formatting as the
+# PostToolUse formatter. Runs Laravel Pint on the edited .php file so a change
+# is never handed back unformatted — AGENTS.md treats formatting as the
 # mandatory closing step, and doing it here means nobody has to remember.
+# Pint reads pint.json.
 #
 # The container name is derived from SERVICE_NAME in .env rather than hardcoded.
 # A forked project renames the service, and a hardcoded `laravel-api` would then
@@ -42,6 +43,12 @@ if [ -f "$project_directory/.env" ]; then
   fi
 fi
 
-docker exec "${service_name}-api" php artisan app:format >/dev/null 2>&1 || true
+case "$file_path" in
+  "$project_directory"/*) relative_path=${file_path#"$project_directory"/} ;;
+  /*) exit 0 ;;
+  *) relative_path=$file_path ;;
+esac
+
+docker exec "${service_name}-api" vendor/bin/pint -- "$relative_path" >/dev/null 2>&1 || true
 
 exit 0

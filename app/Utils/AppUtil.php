@@ -1,18 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Utils;
 
 use Illuminate\Support\Str;
 
 class AppUtil
 {
-
     /**
      * Check if an email is valid.
-     *
-     * @param string $email
-     *
-     * @return bool
      */
     public static function isValidEmail(string $email): bool
     {
@@ -21,10 +18,6 @@ class AppUtil
 
     /**
      * Check if a Philippine phone number is valid.
-     *
-     * @param string|null $phoneNumber
-     *
-     * @return bool
      */
     public static function isValidPhilippinePhoneNumber(?string $phoneNumber): bool
     {
@@ -43,10 +36,6 @@ class AppUtil
 
     /**
      * Transform a Philippine phone number to international format.
-     *
-     * @param string|null $phoneNumber
-     *
-     * @return string|null
      */
     public static function transformPhilippinePhoneNumberToInternationalFormat(?string $phoneNumber): ?string
     {
@@ -64,40 +53,33 @@ class AppUtil
 
         // Check if the phone number starts with '63' and prepend '+'
         if (str_starts_with($phoneNumber, '63')) {
-            return '+' . $phoneNumber;
+            return '+'.$phoneNumber;
         }
 
         // If the phone number starts with '0', remove the '0' and prepend '+63'
         if (str_starts_with($phoneNumber, '0')) {
-            return '+63' . substr($phoneNumber, 1);
+            return '+63'.substr($phoneNumber, 1);
         }
 
         // For any other case, assume it should be prefixed with '+63'
-        return '+63' . $phoneNumber;
+        return '+63'.$phoneNumber;
     }
 
     /**
      * Generate a unique token.
-     *
-     * @param string $prefix
-     *
-     * @return string
      */
     public static function generateUniqueToken(string $prefix = ''): string
     {
-        return $prefix . now()->format('YmdHis') . Str::upper(Str::random());
+        return $prefix.now()->format('YmdHis').Str::upper(Str::random());
     }
 
     /**
-     * Generate an OTP.
+     * Generate a numeric one-time code of the given length, zero-padded.
      *
-     * @param int $length
-     *
-     * @return string
+     * random_int() is a CSPRNG; a one-time code from a predictable generator can be guessed.
      */
     public static function generateOtp(int $length = 6): string
     {
-        return str_pad(rand(0, pow(10, $length) - 1), $length, '0', STR_PAD_LEFT);
+        return str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
     }
-
 }

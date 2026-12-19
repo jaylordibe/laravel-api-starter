@@ -1,13 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Enums;
 
 use App\Traits\EnumTrait;
-use UnitEnum;
 
 enum UserPermission: string
 {
-
     use EnumTrait;
 
     case CREATE_USER = 'create_user';
@@ -20,26 +20,22 @@ enum UserPermission: string
     case READ_ACTIVITY_LOG = 'read_activity_log';
 
     /**
-     * @param UserRole $userRole
-     *
-     * @return array<UnitEnum>
+     * @return list<self>
      */
     public static function fromUserRole(UserRole $userRole): array
     {
+        // The default arm is the extension point for the roles a fork adds; the template ships only the two above.
         return match ($userRole) {
-            UserRole::SYSTEM_ADMIN, UserRole::APP_ADMIN => self::cases(),
+            UserRole::SYSTEM_ADMIN, UserRole::APP_ADMIN => self::cases(), // @phpstan-ignore match.alwaysTrue
             default => [],
         };
     }
 
     /**
      * Get the API guard name.
-     *
-     * @return string
      */
     public static function getApiGuardName(): string
     {
         return 'api';
     }
-
 }

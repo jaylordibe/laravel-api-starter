@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Data\{{modelName}}Data;
+use App\Data\{{modelName}}FilterData;
+use App\Models\{{modelName}};
+use App\Repositories\{{modelName}}Repository;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Pagination\LengthAwarePaginator;
+
+class {{modelName}}Service
+{
+    public function __construct(
+        private readonly {{modelName}}Repository ${{modelNameCamelCase}}Repository
+    ) {}
+
+    /**
+     * Create {{modelNameSpaceCase}}.
+     */
+    public function create({{modelName}}Data ${{modelNameCamelCase}}Data): {{modelName}}
+    {
+        return $this->{{modelNameCamelCase}}Repository->save(${{modelNameCamelCase}}Data);
+    }
+
+    /**
+     * Get paginated {{modelNameSpaceCasePlural}}.
+     *
+     * @return LengthAwarePaginator<{{modelName}}>
+     */
+    public function getPaginated({{modelName}}FilterData ${{modelNameCamelCase}}FilterData): LengthAwarePaginator
+    {
+        return $this->{{modelNameCamelCase}}Repository->getPaginated(${{modelNameCamelCase}}FilterData);
+    }
+
+    /**
+     * Get {{modelNameSpaceCase}} by id.
+     *
+     * @param  array<int, string>  $relations
+     *
+     * @throws ModelNotFoundException<{{modelName}}>
+     */
+    public function getById(int $id, array $relations = []): {{modelName}}
+    {
+        return $this->{{modelNameCamelCase}}Repository->findOrFail($id, $relations);
+    }
+
+    /**
+     * Update {{modelNameSpaceCase}}.
+     *
+     * @throws ModelNotFoundException<{{modelName}}>
+     */
+    public function update(int $id, {{modelName}}Data ${{modelNameCamelCase}}Data): {{modelName}}
+    {
+        ${{modelNameCamelCase}} = $this->{{modelNameCamelCase}}Repository->findOrFail($id);
+
+        return $this->{{modelNameCamelCase}}Repository->save(${{modelNameCamelCase}}Data, ${{modelNameCamelCase}});
+    }
+
+    /**
+     * Delete {{modelNameSpaceCase}}.
+     *
+     * @throws ModelNotFoundException<{{modelName}}>
+     */
+    public function delete(int $id): void
+    {
+        $this->{{modelNameCamelCase}}Repository->delete($this->{{modelNameCamelCase}}Repository->findOrFail($id));
+    }
+}

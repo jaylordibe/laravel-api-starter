@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Resources;
 
 use Brick\Math\BigDecimal;
@@ -9,14 +11,11 @@ use Illuminate\Support\Str;
 
 class BaseResource extends JsonResource
 {
-
     /**
      * Transforms the resource's attributes into a camelCased array,
      * respecting hidden attributes and custom exclusions.
      *
      * Attributes only: Resources render relations explicitly with `whenLoaded`.
-     *
-     * @return array
      */
     public function transformAttributes(): array
     {
@@ -31,7 +30,7 @@ class BaseResource extends JsonResource
 
             // If the value is a BigDecimal, strip trailing zeros for cleaner output.
             if ($value instanceof BigDecimal) {
-                $value = $value->stripTrailingZeros();
+                $value = $value->strippedOfTrailingZeros();
             }
 
             // Convert the key to camelCase and assign the value.
@@ -44,14 +43,9 @@ class BaseResource extends JsonResource
     /**
      * The default toArray method.
      * You would typically override this in child resources.
-     *
-     * @param Request $request
-     *
-     * @return array
      */
     public function toArray(Request $request): array
     {
         return $this->transformAttributes();
     }
-
 }

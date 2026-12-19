@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Utils\McpConfigUtil;
@@ -30,7 +32,6 @@ use Illuminate\Support\Facades\File;
  */
 class CheckConfigCommand extends Command
 {
-
     /**
      * The name and signature of the console command.
      *
@@ -62,8 +63,6 @@ class CheckConfigCommand extends Command
 
     /**
      * Execute the console command.
-     *
-     * @return int
      */
     public function handle(): int
     {
@@ -89,27 +88,23 @@ class CheckConfigCommand extends Command
             $this->components->error($error);
         }
 
-        if (!empty($this->errors)) {
+        if (! empty($this->errors)) {
             return self::FAILURE;
         }
 
-        if ($this->option('strict') && !empty($this->warnings)) {
+        if ($this->option('strict') && ! empty($this->warnings)) {
             $this->components->error('Warnings present and --strict was given.');
 
             return self::FAILURE;
         }
 
-        $this->components->info('Configuration check passed for environment [' . app()->environment() . '].');
+        $this->components->info('Configuration check passed for environment ['.app()->environment().'].');
 
         return self::SUCCESS;
     }
 
     /**
      * Core application settings.
-     *
-     * @param bool $isProduction
-     *
-     * @return void
      */
     private function checkApplication(bool $isProduction): void
     {
@@ -125,22 +120,18 @@ class CheckConfigCommand extends Command
 
         if (empty(config('app.url')) || config('app.url') === 'http://localhost') {
             $this->warnings[] = 'APP_URL is unset or still http://localhost. Generated links (email verification, signed URLs) will point there.';
-        } elseif ($isProduction && !str_starts_with((string) config('app.url'), 'https://')) {
+        } elseif ($isProduction && ! str_starts_with((string) config('app.url'), 'https://')) {
             $this->warnings[] = 'APP_URL is not https in production.';
         }
     }
 
     /**
      * Database connectivity settings — configuration only, no connection.
-     *
-     * @param bool $isProduction
-     *
-     * @return void
      */
     private function checkDatabase(bool $isProduction): void
     {
         $connection = config('database.default');
-        $config = config('database.connections.' . $connection);
+        $config = config('database.connections.'.$connection);
 
         if (empty($config)) {
             $this->errors[] = "Database connection [{$connection}] is not defined in config/database.php.";
@@ -149,7 +140,7 @@ class CheckConfigCommand extends Command
         }
 
         // A DSN in DB_URL supplies host/database/credentials on its own.
-        if (!empty($config['url'])) {
+        if (! empty($config['url'])) {
             return;
         }
 
@@ -159,7 +150,7 @@ class CheckConfigCommand extends Command
             }
         }
 
-        if (!$isProduction || $connection !== 'pgsql') {
+        if (! $isProduction || $connection !== 'pgsql') {
             return;
         }
 
@@ -184,8 +175,6 @@ class CheckConfigCommand extends Command
 
     /**
      * Redis settings, including the TLS shape when it is enabled.
-     *
-     * @return void
      */
     private function checkRedis(): void
     {
@@ -209,21 +198,19 @@ class CheckConfigCommand extends Command
 
         $caFile = $ssl['cafile'] ?? null;
 
-        if (!empty($caFile) && !File::exists($caFile)) {
+        if (! empty($caFile) && ! File::exists($caFile)) {
             $this->errors[] = "REDIS_TLS_CA points at '{$caFile}', which does not exist in this container.";
         }
     }
 
     /**
      * Queue configuration.
-     *
-     * @return void
      */
     private function checkQueue(): void
     {
         $connection = config('queue.default');
 
-        if (empty(config('queue.connections.' . $connection))) {
+        if (empty(config('queue.connections.'.$connection))) {
             $this->errors[] = "Queue connection [{$connection}] is not defined in config/queue.php.";
 
             return;
@@ -250,14 +237,10 @@ class CheckConfigCommand extends Command
 
     /**
      * State that must be SHARED across replicas rather than held per-container.
-     *
-     * @param bool $isProduction
-     *
-     * @return void
      */
     private function checkSharedState(bool $isProduction): void
     {
-        if (!$isProduction) {
+        if (! $isProduction) {
             return;
         }
 
@@ -278,13 +261,11 @@ class CheckConfigCommand extends Command
 
     /**
      * The selected storage disk has the configuration its driver requires.
-     *
-     * @return void
      */
     private function checkFilesystem(): void
     {
         $diskName = config('custom.storage.disk');
-        $disk = config('filesystems.disks.' . $diskName);
+        $disk = config('filesystems.disks.'.$diskName);
 
         if (empty($disk)) {
             $this->errors[] = "Storage disk [{$diskName}] is not defined in config/filesystems.php.";
@@ -312,10 +293,7 @@ class CheckConfigCommand extends Command
     }
 
     /**
-     * @param string $diskName
-     * @param array<string, mixed> $disk
-     *
-     * @return void
+     * @param  array<string, mixed>  $disk
      */
     private function checkS3Disk(string $diskName, array $disk): void
     {
@@ -335,10 +313,7 @@ class CheckConfigCommand extends Command
     }
 
     /**
-     * @param string $diskName
-     * @param array<string, mixed> $disk
-     *
-     * @return void
+     * @param  array<string, mixed>  $disk
      */
     private function checkGcsDisk(string $diskName, array $disk): void
     {
@@ -354,16 +329,11 @@ class CheckConfigCommand extends Command
             return;
         }
 
-        if (!File::exists($keyFile)) {
+        if (! File::exists($keyFile)) {
             $this->errors[] = "GOOGLE_CLOUD_KEY_FILE points at '{$keyFile}', which does not exist in this container.";
         }
     }
 
-    /**
-     * @param string $diskName
-     *
-     * @return void
-     */
     private function checkLocalDisk(string $diskName): void
     {
         if (app()->environment('production')) {
@@ -376,17 +346,13 @@ class CheckConfigCommand extends Command
 
     /**
      * Passport signing keys are present and stable.
-     *
-     * @param bool $isProduction
-     *
-     * @return void
      */
     private function checkPassport(bool $isProduction): void
     {
-        $hasEnvironmentKeys = !empty(config('passport.private_key')) && !empty(config('passport.public_key'));
+        $hasEnvironmentKeys = ! empty(config('passport.private_key')) && ! empty(config('passport.public_key'));
 
         if ($hasEnvironmentKeys) {
-            if (!str_contains((string) config('passport.private_key'), '-----BEGIN')) {
+            if (! str_contains((string) config('passport.private_key'), '-----BEGIN')) {
                 $this->errors[] = 'PASSPORT_PRIVATE_KEY does not look like PEM content. It must be the key itself, not a path.';
             }
 
@@ -396,7 +362,7 @@ class CheckConfigCommand extends Command
         $hasKeyFiles = File::exists(storage_path('oauth-private.key'))
             && File::exists(storage_path('oauth-public.key'));
 
-        if (!$hasKeyFiles) {
+        if (! $hasKeyFiles) {
             $this->errors[] = 'Passport signing keys are missing. Inject PASSPORT_PRIVATE_KEY and PASSPORT_PUBLIC_KEY, or provision the key files. No token can be issued or validated without them.';
 
             return;
@@ -412,14 +378,10 @@ class CheckConfigCommand extends Command
 
     /**
      * Logging goes somewhere a platform can collect from.
-     *
-     * @param bool $isProduction
-     *
-     * @return void
      */
     private function checkLogging(bool $isProduction): void
     {
-        if (!$isProduction) {
+        if (! $isProduction) {
             return;
         }
 
@@ -432,14 +394,10 @@ class CheckConfigCommand extends Command
 
     /**
      * Reverse-proxy trust is configured when it needs to be.
-     *
-     * @param bool $isProduction
-     *
-     * @return void
      */
     private function checkProxies(bool $isProduction): void
     {
-        if (!$isProduction || !empty(config('trustedproxy.proxies'))) {
+        if (! $isProduction || ! empty(config('trustedproxy.proxies'))) {
             return;
         }
 
@@ -460,14 +418,10 @@ class CheckConfigCommand extends Command
      * are warnings because the symptom is otherwise invisible: an operator who
      * set the flag and expects to read the docs gets the same 403 as an
      * attacker, with nothing anywhere saying why.
-     *
-     * @param bool $isProduction
-     *
-     * @return void
      */
     private function checkApiDocs(bool $isProduction): void
     {
-        if (!config('custom.api_docs.enabled')) {
+        if (! config('custom.api_docs.enabled')) {
             return;
         }
 
@@ -490,8 +444,6 @@ class CheckConfigCommand extends Command
      *
      * A malformed origin list would silently refuse or admit browsers, and a malformed redirect allowlist
      * would silently allow any https host; failing here names the cause before the container serves.
-     *
-     * @return void
      */
     private function checkMcp(): void
     {
@@ -515,5 +467,4 @@ class CheckConfigCommand extends Command
             $this->errors[] = 'MCP_OAUTH_REFRESH_TOKEN_TTL_DAYS must be between 1 and 90.';
         }
     }
-
 }

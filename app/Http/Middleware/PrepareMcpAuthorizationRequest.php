@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -25,18 +27,12 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class PrepareMcpAuthorizationRequest
 {
-
     /**
      * Handle an incoming request.
-     *
-     * @param Request $request
-     * @param Closure $next
-     *
-     * @return Response
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if ($request->query('code_challenge_method') !== 'S256' || !is_string($request->query('code_challenge'))) {
+        if ($request->query('code_challenge_method') !== 'S256' || ! is_string($request->query('code_challenge'))) {
             return $this->refuse('invalid_request', 'PKCE with code_challenge_method=S256 is required.');
         }
 
@@ -60,15 +56,9 @@ class PrepareMcpAuthorizationRequest
 
     /**
      * An OAuth error answer that does not redirect.
-     *
-     * @param string $error
-     * @param string $description
-     *
-     * @return JsonResponse
      */
     private function refuse(string $error, string $description): JsonResponse
     {
         return new JsonResponse(['error' => $error, 'error_description' => $description], Response::HTTP_BAD_REQUEST);
     }
-
 }

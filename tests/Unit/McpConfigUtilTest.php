@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Tests\Unit;
 
 use App\Utils\McpConfigUtil;
@@ -15,9 +17,8 @@ use PHPUnit\Framework\TestCase;
  */
 class McpConfigUtilTest extends TestCase
 {
-
     #[Test]
-    public function itReadsExactOrigins(): void
+    public function it_reads_exact_origins(): void
     {
         self::assertSame(
             ['https://a.example.com', 'http://localhost:6274'],
@@ -43,13 +44,13 @@ class McpConfigUtilTest extends TestCase
 
     #[Test]
     #[DataProvider('malformedOrigins')]
-    public function itRefusesMalformedOrigins(string $raw): void
+    public function it_refuses_malformed_origins(string $raw): void
     {
         self::assertNull(McpConfigUtil::parseOrigins($raw));
     }
 
     #[Test]
-    public function itReadsHttpsRedirectOriginsWithEmptyMeaningAny(): void
+    public function it_reads_https_redirect_origins_with_empty_meaning_any(): void
     {
         self::assertSame(
             ['https://claude.ai', 'https://n8n.example.com'],
@@ -75,13 +76,13 @@ class McpConfigUtilTest extends TestCase
 
     #[Test]
     #[DataProvider('malformedRedirectOrigins')]
-    public function itRefusesMalformedRedirectOrigins(string $raw): void
+    public function it_refuses_malformed_redirect_origins(string $raw): void
     {
         self::assertNull(McpConfigUtil::parseRedirectOrigins($raw));
     }
 
     #[Test]
-    public function itRecognisesLoopbackRedirects(): void
+    public function it_recognises_loopback_redirects(): void
     {
         self::assertTrue(McpConfigUtil::isLoopbackRedirectUri('http://localhost:3118/callback'));
         self::assertTrue(McpConfigUtil::isLoopbackRedirectUri('http://127.0.0.1/callback'));
@@ -92,14 +93,14 @@ class McpConfigUtilTest extends TestCase
     }
 
     #[Test]
-    public function itAllowsLoopbackAndAnyHttpsRedirectWithoutAnAllowlist(): void
+    public function it_allows_loopback_and_any_https_redirect_without_an_allowlist(): void
     {
         self::assertTrue(McpConfigUtil::isPermittedRedirectUri('http://localhost:3118/callback', []));
         self::assertTrue(McpConfigUtil::isPermittedRedirectUri('https://claude.ai/api/mcp/auth_callback', []));
     }
 
     #[Test]
-    public function itNarrowsHttpsRedirectsToTheAllowlistButNeverLoopback(): void
+    public function it_narrows_https_redirects_to_the_allowlist_but_never_loopback(): void
     {
         $allowed = ['https://claude.ai'];
 
@@ -126,9 +127,8 @@ class McpConfigUtilTest extends TestCase
 
     #[Test]
     #[DataProvider('forbiddenRedirects')]
-    public function itRefusesForbiddenRedirects(string $uri): void
+    public function it_refuses_forbidden_redirects(string $uri): void
     {
         self::assertFalse(McpConfigUtil::isPermittedRedirectUri($uri, []));
     }
-
 }
