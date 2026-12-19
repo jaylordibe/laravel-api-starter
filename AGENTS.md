@@ -339,7 +339,7 @@ schedules in `routes/console.php`.
 | Task | Where |
 |---|---|
 | Reasoning behind every rule above | `docs/engineering-conventions.md` |
-| Scaffold a CRUD resource | `resource-pattern` skill |
+| Scaffold a CRUD resource | `php artisan app:generate-resource <Model>`, then the `resource-pattern` skill |
 | Auth, Passport, verification, RBAC, rate limiting | `auth-security` skill |
 | Feature/unit tests | `feature-testing` skill |
 | Money and decimal arithmetic | `money-precision` skill |
