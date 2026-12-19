@@ -13,6 +13,7 @@ use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Boost\Install\Agents\ClaudeCode;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
@@ -32,6 +33,16 @@ use Tests\TestCase;
  */
 class ConfigurationContractFeatureTest extends TestCase
 {
+    #[Test]
+    public function boost_writes_claude_codes_guidelines_to_agents_md_never_into_claude_md(): void
+    {
+        $claudeMd = (string) file_get_contents(base_path('CLAUDE.md'));
+
+        $this->assertSame('AGENTS.md', $this->app->make(ClaudeCode::class)->guidelinesPath());
+        $this->assertStringContainsString('@AGENTS.md', $claudeMd);
+        $this->assertStringNotContainsString('<laravel-boost-guidelines>', $claudeMd);
+    }
+
     #[Test]
     public function the_configuration_check_command_passes(): void
     {
