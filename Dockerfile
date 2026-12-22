@@ -1,4 +1,4 @@
-FROM jaylordibe/laravel-php:8.5@sha256:51caf2b2f55d05b37d0ffa508bb520cbe0d24d83e9fef9963177b4d5d8f71678
+FROM jaylordibe/laravel-php:8.5@sha256:4a806122252566fc882c20dbcfaeaa91b1b348ab87655735304a2a5bbce0b5ec
 
 # The base image is rebuilt on its own schedule, so it can lag Debian's security
 # fixes; the image scan fails on any HIGH or CRITICAL finding that has a fix.
